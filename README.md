@@ -1,9 +1,9 @@
-# SD Prompt Builder (全年齢版)
+# TagPalette（たぐぱれっと）— 全年齢版
 
 Stable Diffusion (Animagine XL / WAI Illustrious 系) 向けの、日本語で使えるプロンプト作成ツールです。
 **単一のHTMLファイル**で動きます。インストールもアカウント登録も不要です。
 
-👉 **[ブラウザで開く](https://riki-riki-szk.github.io/sd-prompt-builder/)**
+👉 **[ブラウザで開く](https://riki-riki-szk.github.io/tag-palette/)**
 
 ---
 
