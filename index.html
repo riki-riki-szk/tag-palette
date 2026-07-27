@@ -1,0 +1,3527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>SD Prompt Builder (全年齢版) | Animagine XL / WAI Illustrious</title>
+<style>
+  :root {
+    --bg: #1e1f24;
+    --panel: #2a2b32;
+    --chip: #383a44;
+    --chip-on: #5b6cff;
+    --chip-adult-on: #d1477a;
+    --text: #eaeaf0;
+    --muted: #9a9caa;
+    --border: #3d3f4a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Yu Gothic UI", sans-serif;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; flex-shrink: 0; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; flex-shrink: 0; }
+  .toggle-row { flex-shrink: 0; }
+  .topbar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .topbar .brand { font-size: 16px; font-weight: 700; margin-right: 6px; white-space: nowrap; }
+  .topbar .tb-lbl { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .topbar .tb-sep { width: 1px; height: 20px; background: var(--border); }
+  .topbar .note { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    flex: 1;
+    min-height: 0;
+  }
+  .left, .right {
+    overflow-y: auto;
+    padding-right: 6px;
+    height: 100%;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .panel h2 {
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .panel.category > h2 {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+  }
+  .panel.category > h2 .arrow {
+    font-size: 9px;
+    transition: transform 0.15s;
+    flex-shrink: 0;
+  }
+  .panel.category > h2 .grip {
+    cursor: grab;
+    color: var(--muted);
+    flex-shrink: 0;
+    font-size: 15px;
+    line-height: 1;
+    padding: 0 2px;
+  }
+  .panel.category > h2 .grip:active { cursor: grabbing; }
+  .panel.category.drag-over-cat > h2 {
+    outline: 2px dashed var(--chip-on);
+    outline-offset: -2px;
+  }
+  .panel.collapsed > h2 .arrow { transform: rotate(-90deg); }
+  .panel.category > h2 .sel-preview {
+    font-weight: bold;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12px;
+    color: #fff;
+    background: color-mix(in srgb, var(--chip-on) 45%, var(--panel));
+    border-radius: 6px;
+    padding: 2px 8px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+  }
+  .panel.category > h2 .sel-preview:empty {
+    background: transparent;
+    padding: 0;
+  }
+  .tabbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    padding: 4px 0 10px;
+    z-index: 5;
+  }
+  .tab-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .tab-btn.on {
+    background: var(--chip-on);
+    border-color: var(--chip-on);
+    color: #fff;
+    font-weight: bold;
+  }
+  .tab-btn .cnt {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 11px;
+    background: rgba(255,255,255,0.25);
+    border-radius: 999px;
+    padding: 0 6px;
+  }
+  .tab-btn:not(.on) .cnt { background: var(--chip); color: var(--text); }
+  .mini-btn {
+    padding: 5px 9px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+  #tagSearchResults {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 4px;
+    max-height: 320px;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--chip-on);
+    border-radius: 8px;
+    z-index: 30;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  #tagSearchResults.show { display: block; }
+  .search-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:hover { background: var(--chip); }
+  .search-item.on-tag { background: color-mix(in srgb, var(--chip-on) 30%, var(--panel)); }
+  .search-item .si-cat {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--chip);
+    border-radius: 6px;
+    padding: 1px 7px;
+    white-space: nowrap;
+  }
+  .search-item .si-check { color: var(--chip-on); font-weight: bold; width: 14px; }
+  .search-empty { padding: 10px 12px; font-size: 12px; color: var(--muted); }
+  #tagMoveMenu {
+    display: none;
+    position: fixed;
+    z-index: 100;
+    min-width: 210px;
+    max-height: 72vh;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--chip-on);
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+    font-size: 13px;
+    padding: 4px 0;
+  }
+  #tagMoveMenu.show { display: block; }
+  #tagMoveMenu .tm-head {
+    padding: 7px 12px;
+    font-weight: bold;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+  }
+  #tagMoveMenu .tm-tab {
+    padding: 6px 12px 2px;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  #tagMoveMenu .tm-item { padding: 5px 12px 5px 20px; cursor: pointer; }
+  #tagMoveMenu .tm-item:hover { background: var(--chip-on); color: #fff; }
+  /* タグ編集ダイアログ(タグ名と簡易説明をまとめて編集) */
+  #tagEditOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.55);
+    align-items: center;
+    justify-content: center;
+  }
+  #tagEditOverlay.on { display: flex; }
+  #tagEditBox {
+    width: min(460px, 92vw);
+    background: var(--panel);
+    border: 1px solid var(--chip-on);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  #tagEditBox h3 { margin: 0 0 12px; font-size: 14px; }
+  #tagEditBox label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  #tagEditBox input {
+    width: 100%;
+    padding: 7px 9px;
+    background: var(--chip);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  #tagEditBox .te-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  #tagEditBox .te-note { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+  .panel.collapsed .chips,
+  .panel.collapsed .row,
+  .panel.collapsed .note { display: none; }
+  .panel.collapsed { padding-bottom: 10px; }
+  .panel.collapsed > h2 { margin-bottom: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    background: var(--chip);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.1s;
+  }
+  .chip:hover { border-color: var(--chip-on); }
+  .chip.on { background: var(--chip-on); border-color: var(--chip-on); }
+  .chip.adult.on { background: var(--chip-adult-on); border-color: var(--chip-adult-on); }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; }
+  input[type=text] {
+    flex: 1;
+    background: #1a1b1f;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  button.action {
+    background: var(--chip-on);
+    border: none;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button.action:hover { opacity: 0.9; }
+  button.ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button.mode-btn.on {
+    background: var(--chip-on);
+    border-color: var(--chip-on);
+    color: #fff;
+    font-weight: bold;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .switch {
+    position: relative;
+    width: 42px;
+    height: 22px;
+    background: var(--chip);
+    border-radius: 999px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+  }
+  .switch.on { background: var(--chip-adult-on); }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 16px; height: 16px;
+    background: white;
+    border-radius: 50%;
+    transition: left 0.15s;
+  }
+  .switch.on::after { left: 22px; }
+  #adultSection { display: none; }
+  #adultSection.show { display: block; }
+  .selected-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+  .selected-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #1a1b1f;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .selected-item .tagname { flex: 1; word-break: break-all; }
+  .selected-item button {
+    background: var(--chip);
+    border: none;
+    color: var(--text);
+    width: 22px; height: 22px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .selected-item select {
+    background: #1a1b1f;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 11px;
+    padding: 2px;
+    max-width: 84px;
+  }
+  textarea {
+    width: 100%;
+    background: #1a1b1f;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 13px;
+    font-family: Consolas, monospace;
+    resize: vertical;
+  }
+  .preset-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #1a1b1f;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .preset-item .name { flex: 1; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .token-counter { font-size: 12px; margin-top: 6px; }
+  .token-counter.ok { color: #34d399; }
+  .token-counter.over { color: #ef4444; font-weight: bold; }
+  .limit-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .limit-row input[type=number] {
+    width: 70px;
+    background: #1a1b1f;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <strong class="brand">SD Prompt Builder</strong>
+  <span class="note" style="margin:0 0 0 6px; font-size:11px;" title="キャッシュで古い版が読み込まれていないか確認する用">v2026.07.26b 全年齢版</span>
+  <span class="tb-lbl">モデル</span>
+  <button class="ghost mode-btn" data-mode="animagine">Animagine XL</button>
+  <button class="ghost mode-btn" data-mode="wai">WAI / Illustrious</button>
+  <span class="tb-sep"></span>
+  <span class="note" id="modeNote" style="margin:0; flex:1; min-width:0;"></span>
+  <button class="action" id="copyPosTop">ポジをコピー</button>
+  <button class="ghost" id="copyNegTop">ネガをコピー</button>
+</div>
+
+<div class="topbar">
+  <div style="position:relative; flex:1; min-width:180px; max-width:460px;">
+    <input type="text" id="tagSearch" placeholder="🔍 タグを横断検索 (日本語/英語)" style="width:100%;">
+    <div id="tagSearchResults"></div>
+  </div>
+  <span class="tb-sep"></span>
+  <span class="tb-lbl">一括</span>
+  <button class="ghost mini-btn" id="resetAllTop" title="全リセット(LoRAは維持)">全リセット</button>
+  <button class="ghost mini-btn" id="randomAllTop" title="全項目をランダムに選び直す">全ランダム</button>
+  <button class="ghost mini-btn" id="resetSceneTop" title="基本とキャラは残し、服装・ポーズ・背景などだけ解除">シチュリセット</button>
+  <button class="ghost mini-btn" id="randomSceneTop" title="基本とキャラは固定し、服装・ポーズ・背景などだけ抽選">シチュランダム</button>
+</div>
+
+<div class="layout">
+  <div class="left">
+
+    <div class="tabbar" id="tabBar">
+      <div id="tabButtons" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      <div style="margin-left:auto; display:flex; gap:6px;">
+        <button class="ghost" id="collapseAllBtn">全部たたむ</button>
+        <button class="ghost" id="expandAllBtn">全部展開</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>品質タグ (モデル推奨)</h2>
+      <div class="chips" data-group="quality"></div>
+    </div>
+
+    <div class="panel">
+      <h2>レーティング</h2>
+      <div class="chips" data-group="rating"></div>
+      <div class="note">
+        作品の対象年齢をモデルに指示するタグ(WAI/Illustrious系で特に有効、Animagine 3.1でも使用可)。
+        全年齢イラストを確実にしたい場合は、ポジティブに general を入れてください。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>スタイル・構図</h2>
+      <div class="chips" data-group="style"></div>
+    </div>
+
+    <div class="panel">
+      <h2>絵柄LoRA (全リセットしても維持されます)</h2>
+      <div class="chips" data-group="styleLora"></div>
+      <div class="note">
+        下の追加欄から、お使いのLoRAを <code>trigger, &lt;lora:ファイル名:0.8&gt;</code> の形式で登録してください。登録内容はこの端末のブラウザ内にのみ保存され、外部には送信されません。強度は選択中タグ一覧のプルダウン(0.8〜0.1)またはボタンでワンクリック調整できます。
+        Illustrious用LoRAはAnimagineでは正しく効かないので注意。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>キャラクター</h2>
+      <div class="chips" data-group="character"></div>
+    </div>
+
+    <div class="panel">
+      <h2>髪型</h2>
+      <div class="chips" data-group="hairStyle"></div>
+    </div>
+
+    <div class="panel">
+      <h2>髪色</h2>
+      <div class="chips" data-group="hairColor"></div>
+    </div>
+
+    <div class="panel">
+      <h2>髪色の技法 (グラデ・インナー等)</h2>
+      <div class="chips" data-group="hairColorTech"></div>
+      <div class="note">
+        使い方: 髪色を2つ選ぶ + 技法タグを1つ。例「blonde hair + orange hair + gradient hair」。
+        先に書いた色が根元側になりやすい(確実ではない)。バランスは重み(+/−)で調整。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>目の色</h2>
+      <div class="chips" data-group="eyeColor"></div>
+    </div>
+
+    <div class="panel">
+      <h2>目の状態 (瞳の形など固定)</h2>
+      <div class="chips" data-group="eyeShape"></div>
+    </div>
+
+    <div class="panel">
+      <h2>肌の色</h2>
+      <div class="chips" data-group="skinColor"></div>
+    </div>
+
+    <div class="panel">
+      <h2>胸のサイズ</h2>
+      <div class="chips" data-group="breast"></div>
+    </div>
+
+    <div class="panel">
+      <h2>体型</h2>
+      <div class="chips" data-group="bodyType"></div>
+    </div>
+
+    <div class="panel">
+      <h2>頭身・プロポーション</h2>
+      <div class="chips" data-group="proportion"></div>
+      <div class="note">
+        頭身がブレる時の固定用。「7〜8 heads tall」を軸に、必要なら small head / long legs を足して調整します。
+        脚が伸びすぎたら proportional body で補正。
+        矛盾するタグ(tall と short、long legs と short legs など)を同時に入れると効きが不安定になるので1軸ずつに絞るのがコツ。
+        効きが弱い時は「+」ボタンで重みを1.2〜1.3程度まで上げてみてください。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>けもみみ・ファンタジー要素</h2>
+      <div class="chips" data-group="kemonomimi"></div>
+    </div>
+
+    <div class="panel">
+      <h2>服装 (コスチューム・セット)</h2>
+      <div class="chips" data-group="clothing"></div>
+    </div>
+
+    <div class="panel">
+      <h2>職業・なりきり</h2>
+      <div class="chips" data-group="jobs"></div>
+    </div>
+
+    <div class="panel">
+      <h2>トップス・ワンピース</h2>
+      <div class="chips" data-group="tops"></div>
+    </div>
+
+    <div class="panel">
+      <h2>ボトムス</h2>
+      <div class="chips" data-group="bottoms"></div>
+    </div>
+
+    <div class="panel">
+      <h2>靴・レッグウェア</h2>
+      <div class="chips" data-group="legwear"></div>
+    </div>
+
+    <div class="panel">
+      <h2>水着</h2>
+      <div class="chips" data-group="swimsuit"></div>
+    </div>
+
+
+
+    <div class="panel">
+      <h2>服の乱れ・ずらし・破損</h2>
+      <div class="chips" data-group="clothingDamage"></div>
+      <div class="note">
+        「torn 〜(破れ)」は戦闘ダメージやアクションシーンの表現に使えます。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>布・物で隠す</h2>
+      <div class="chips" data-group="concealItem"></div>
+    </div>
+
+    <div class="panel">
+      <h2>濡れ・汚れ・体の状態</h2>
+      <div class="chips" data-group="bodyCondition"></div>
+    </div>
+
+    <div class="panel">
+      <h2>胸の見え方</h2>
+      <div class="chips" data-group="breastView"></div>
+    </div>
+
+    <div class="panel">
+      <h2>帽子・髪飾り</h2>
+      <div class="chips" data-group="headwear"></div>
+    </div>
+
+    <div class="panel">
+      <h2>アクセサリー・小物</h2>
+      <div class="chips" data-group="accessories"></div>
+    </div>
+
+    <div class="panel">
+      <h2>持ち物(日用品・小道具)</h2>
+      <div class="chips" data-group="props"></div>
+    </div>
+
+    <div class="panel">
+      <h2>基本姿勢(寝る・座る・立つ)</h2>
+      <div class="chips" data-group="bodyPose"></div>
+    </div>
+
+    <div class="panel">
+      <h2>動作(歩く・走る・跳ぶ等)</h2>
+      <div class="chips" data-group="actionPose"></div>
+    </div>
+
+    <div class="panel">
+      <h2>体の傾き・頭の向き</h2>
+      <div class="chips" data-group="bodyLean"></div>
+    </div>
+
+    <div class="panel">
+      <h2>脚のポーズ</h2>
+      <div class="chips" data-group="legPose"></div>
+    </div>
+
+    <div class="panel">
+      <h2>腕のポーズ</h2>
+      <div class="chips" data-group="armPose"></div>
+    </div>
+
+    <div class="panel">
+      <h2>手の形・指のジェスチャー</h2>
+      <div class="chips" data-group="handGesture"></div>
+    </div>
+
+    <div class="panel">
+      <h2>手を置く位置</h2>
+      <div class="chips" data-group="handPosition"></div>
+    </div>
+
+    <div class="panel">
+      <h2>絡み・持ち物のポーズ</h2>
+      <div class="chips" data-group="interaction"></div>
+    </div>
+
+    <div class="panel">
+      <h2>演出・キャラクター性のあるポーズ</h2>
+      <div class="chips" data-group="characterPose"></div>
+    </div>
+
+    <div class="panel">
+      <h2>隠す・覆う (手で)</h2>
+      <div class="chips" data-group="covering"></div>
+      <div class="note">
+        顔まわりを覆う系のタグは「手を置く位置」からこちらへ集約しました。
+        embarrassed / shy / scared などの表情タグと組み合わせると意図が伝わりやすくなります。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>物陰・他者に隠れる</h2>
+      <div class="chips" data-group="hiding"></div>
+      <div class="note">
+        hiding + peeking out + 遮蔽物(behind tree など)の3点セットが定番の組み合わせです。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>表情 (全般)</h2>
+      <div class="chips" data-group="expression"></div>
+    </div>
+
+    <div class="panel">
+      <h2>表情・喜び系</h2>
+      <div class="chips" data-group="expressionPositive"></div>
+    </div>
+
+    <div class="panel">
+      <h2>表情・怒り悲しみ系</h2>
+      <div class="chips" data-group="expressionNegative"></div>
+    </div>
+
+    <div class="panel">
+      <h2>表情・驚き困惑系</h2>
+      <div class="chips" data-group="expressionShockConfused"></div>
+    </div>
+
+    <div class="panel">
+      <h2>表情・冷静脱力系</h2>
+      <div class="chips" data-group="expressionCalmTired"></div>
+    </div>
+
+    <div class="panel">
+      <h2>眉・目の演出</h2>
+      <div class="chips" data-group="eyebrowExpr"></div>
+    </div>
+
+    <div class="panel">
+      <h2>顔文字・ネットスラング</h2>
+      <div class="chips" data-group="kaomoji"></div>
+    </div>
+
+    <div class="panel">
+      <h2>口の状態</h2>
+      <div class="chips" data-group="mouthState"></div>
+    </div>
+
+    <div class="panel">
+      <h2>口の表現</h2>
+      <div class="chips" data-group="mouthExpr"></div>
+    </div>
+
+    <div class="panel">
+      <h2>目の表現 (目線・感情)</h2>
+      <div class="chips" data-group="eyeType"></div>
+    </div>
+
+    <div class="panel">
+      <h2>カメラ位置</h2>
+      <div class="chips" data-group="camera"></div>
+    </div>
+
+    <div class="panel">
+      <h2>描写範囲</h2>
+      <div class="chips" data-group="framing"></div>
+    </div>
+
+    <div class="panel">
+      <h2>配置・対称性</h2>
+      <div class="chips" data-group="compositionLayout"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・屋内(住居・生活空間)</h2>
+      <div class="chips" data-group="bgIndoorHome"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・屋内(学校・保健施設)</h2>
+      <div class="chips" data-group="bgIndoorSchool"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・屋内(商業・娯楽施設)</h2>
+      <div class="chips" data-group="bgIndoorCommercial"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・屋内(仕事・乗り物)</h2>
+      <div class="chips" data-group="bgIndoorMisc"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・水辺</h2>
+      <div class="chips" data-group="bgWater"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・自然・地形</h2>
+      <div class="chips" data-group="bgNature"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・街・都市</h2>
+      <div class="chips" data-group="bgCity"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・建築・公園・スポーツ</h2>
+      <div class="chips" data-group="bgArchitecture"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・ファンタジー・宗教・遺跡</h2>
+      <div class="chips" data-group="bgFantasyPlace"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・空・天体</h2>
+      <div class="chips" data-group="bgSky"></div>
+    </div>
+
+    <div class="panel">
+      <h2>背景・天候・時間帯・季節行事</h2>
+      <div class="chips" data-group="bgWeatherTime"></div>
+    </div>
+
+    <div class="panel">
+      <h2>ライティング・エフェクト</h2>
+      <div class="chips" data-group="lighting"></div>
+      <div class="note">
+        光の方向・質感や画面効果。入れすぎると絵がうるさくなるので2〜3個までが目安。
+        逆光(backlighting)+輪郭光(rim lighting)や、木漏れ日(dappled sunlight)+光の粒子(light particles)などの組み合わせが定番。
+      </div>
+    </div>
+
+
+    <div id="customCatAnchor"></div>
+
+    <div id="addCatAnchor"></div>
+
+    <div class="panel" data-tab-util="other">
+      <h2>自由入力タグ (共通)</h2>
+      <div class="chips" data-group="custom" data-noadd="1"></div>
+      <div class="row" style="margin-top:8px;">
+        <input type="text" id="customFreeText" placeholder="任意のタグを追加">
+        <button class="action" id="customAddBtn">追加</button>
+      </div>
+      <div class="note">
+        どのカテゴリにも当てはまらないタグ置き場です。追加したタグはチップとして残るので、
+        一度解除しても次回以降クリックで選び直せます(画像から逆引きした際に未知だったタグもここに入ります)。
+        不要になったらチップの「×」で削除できます。
+      </div>
+    </div>
+
+  </div>
+
+  <div class="right sticky">
+
+    <div class="panel">
+      <h2 style="margin:0;">選択中のタグ (プロンプト)</h2>
+      <div class="selected-list" id="selectedList"></div>
+      <div class="note">↑↓で並び替え / +−で重み調整 / ✕で削除。服飾系タグは色プルダウンで「red skirt」のように色指定できます。カテゴリ内のタグはドラッグで並び替え、右クリックで別カテゴリ(別タブ含む)へ移動できます。カテゴリ自体も見出しの「⠿」をドラッグすれば同じタブ内で順番を入れ替えられます。</div>
+    </div>
+
+    <div class="panel" style="border-left: 4px solid #6c8cff;">
+      <h2>ポジティブプロンプト</h2>
+      <textarea id="posOutput" rows="6"></textarea>
+      <button class="action" id="copyPos" style="margin-top:8px;">コピー</button>
+      <div id="posTokenCounter" class="token-counter"></div>
+      <div class="note">
+        直接編集して微調整できます(タグの追加・削除・語順変更・重み調整など自由に)。
+        ただし上のタグを追加/削除/並び替えすると、この編集内容は上書きされて自動生成の内容に戻ります。
+      </div>
+    </div>
+
+    <div class="panel" style="border-left: 4px solid #ef4444;">
+      <h2>ネガティブプロンプト</h2>
+      <div class="chips" data-group="negative" style="margin-bottom:10px;"></div>
+      <textarea id="negOutput" rows="4"></textarea>
+      <button class="action" id="copyNeg" style="margin-top:8px;">コピー</button>
+      <div id="negTokenCounter" class="token-counter"></div>
+      <div id="charaNegInfo" class="note" style="display:none; color:#fca5a5;"></div>
+      <div class="note">
+        こちらも直接編集できます(同様に、上のネガティブタグを操作すると上書きされます)。
+        キャラLoRAを選ぶと、そのキャラで色が転びやすい要素を打ち消すネガティブが自動で末尾に追記されます
+        (不要なら直接削除してください)。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>トークン上限設定</h2>
+      <div class="limit-row">
+        <span>1チャンクの上限:</span>
+        <input type="number" id="tokenLimitInput" min="1" step="1">
+        <span class="note" style="margin:0;">CLIP系モデルは75トークンごとに区切られます(概算値です)</span>
+      </div>
+      <div class="note">
+        WebUI側のプロンプト欄右上に出る「81/150」のような数字もこれと同じ考え方です(文字数ではなくトークン数、
+        分母はチャンク数に応じて75の倍数で自動調整されます)。後ろのチャンクに入ったタグは前のチャンクより
+        影響力が弱まりやすいので、品質タグやキャラの核となる要素(LoRA・トリガーワードなど)は
+        最初の75トークン以内に収めるのがおすすめです。
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>お気に入りキャラ保存</h2>
+      <div class="note" style="margin:0 0 8px;">
+        キャラの見た目(人数・髪型・髪色・髪色技法・目の色・肌・胸・体型・けもみみ)だけを名前を付けて保存。
+        読込時は服装・ポーズ・背景はそのまま、キャラ部分だけ置き換わります。
+      </div>
+      <div class="row">
+        <input type="text" id="charaPresetName" placeholder="キャラ名 (例: 炎髪の子)">
+        <button class="action" id="charaPresetSaveBtn">保存</button>
+      </div>
+      <div id="charaPresetList"></div>
+    </div>
+
+    <div class="panel">
+      <h2>全体プリセット保存 (選択中すべて)</h2>
+      <div class="row">
+        <input type="text" id="presetName" placeholder="プリセット名 (例: 主人公_私服)">
+        <button class="action" id="presetSaveBtn">保存</button>
+      </div>
+      <div id="presetList"></div>
+    </div>
+
+    <div class="panel">
+      <h2>画像からプロンプトを逆引き</h2>
+      <div class="note" style="margin:0 0 8px;">
+        生成済みのPNGを選ぶ(またはここにドラッグ&ドロップ)と、埋め込まれた生成情報を読み取って
+        タグの選択状態を復元します。<b>現在の選択は上書きされます。</b>
+        既存カテゴリに無いタグは「自由入力」扱いで取り込むので、内容が欠けることはありません。<br>
+        置き場所: <code>C:\StabilityMatrix-win-x64\Data\Images\Text2Img\日付\</code>
+        (X投稿用に変換したJPGは情報が消えている場合があります)
+      </div>
+      <div id="pngDropZone" class="row" style="margin:0; border:1px dashed var(--border); border-radius:8px; padding:10px; justify-content:center;">
+        <button class="ghost" id="pngPickBtn">PNGを選ぶ</button>
+        <input type="file" id="pngInfoFile" accept="image/png,.png" style="display:none;">
+      </div>
+      <div id="pngInfoResult" class="note" style="display:none; margin-top:8px;"></div>
+    </div>
+
+    <div class="panel">
+      <h2>設定のバックアップ</h2>
+      <div class="note" style="margin:0 0 8px;">
+        追加タグ・カスタムカテゴリ・保存キャラ・プリセットなど、このツールの全設定をファイルに書き出し/読み込みできます。
+        ブラウザの変更やデータ消去に備えて時々保存しておくと安心です。
+      </div>
+      <div class="row" style="margin:0;">
+        <button class="ghost" id="exportBtn">エクスポート(保存)</button>
+        <button class="ghost" id="importBtn">インポート(読込)</button>
+        <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div id="tagMoveMenu"></div>
+
+<div id="tagEditOverlay">
+  <div id="tagEditBox">
+    <h3>タグを編集</h3>
+    <label for="tagEditName">タグ (英語・プロンプトに出力される文字列)</label>
+    <input type="text" id="tagEditName" spellcheck="false">
+    <label for="tagEditDesc">簡易説明 (日本語・空にすると削除)</label>
+    <input type="text" id="tagEditDesc">
+    <div class="te-note">
+      組み込みタグの書き換えもできます。書き換えても元データは壊れず、この端末の設定として保存されます
+      (「設定のバックアップ」でエクスポート/インポート可)。
+    </div>
+    <div class="te-actions">
+      <button class="ghost" id="tagEditCancel">キャンセル</button>
+      <button class="action" id="tagEditSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TAGS = {
+  quality: [
+    "masterpiece", "best quality", "very aesthetic", "absurdres",
+    "highres", "anime screencap", "ultra-detailed", "amazing quality"
+  ],
+  style: [
+    "anime style", "flat color", "cel shading", "detailed background",
+    "dynamic angle", "monochrome", "greyscale",
+    "chibi", "pixel art", "retro artstyle"
+  ],
+  styleLora: [
+    ],
+  character: [
+    "1girl", "1boy", "solo", "2girls", "duo"
+    ],
+  eyeColor: [
+    "blue eyes", "red eyes", "green eyes", "black eyes", "brown eyes",
+    "yellow eyes", "purple eyes", "pink eyes", "orange eyes",
+    "aqua eyes", "grey eyes", "heterochromia",
+    "gradient eyes", "multicolored eyes"
+  ],
+  skinColor: [
+    "pale skin", "fair skin", "tan", "dark skin"
+  ],
+  bodyType: [
+    "midriff peek", "skinny", "petite", "potbelly", "plump",
+    "fat", "curvy", "slender", "pregnant"
+  ],
+  proportion: [
+    "6 heads tall", "7 heads tall", "8 heads tall", "9 heads tall",
+    "proportional body", "perfect anatomy", "model body",
+    "small head", "small face", "big head",
+    "long legs", "short legs", "long torso", "long body",
+    "narrow waist", "wide hips", "broad shoulders", "thick thighs",
+    "tall", "tall female", "short", "average height",
+    "athletic", "toned", "muscular female"
+  ],
+  breast: [
+    "flat chest", "small breasts", "medium breasts", "large breasts",
+    "huge breasts", "gigantic breasts", "sagging breasts"
+  ],
+  breastView: [
+    "cleavage", "sideboob", "underboob"
+  ],
+  eyeShape: [
+    "tsurime", "tareme", "jitome", "heart-shaped eyes",
+    "sparkling eyes", "long eyelashes"
+  ],
+  eyeType: [
+    "eye contact", "looking to the side", "looking up", "looking down",
+    "looking away", "sideways glance", "upturned eyes", "staring",
+    "cross-eyed", "half-closed eyes", "closed eyes", "wink"
+  ],
+  eyebrowExpr: [
+    "v-shaped eyebrows", "furrowed brow", "cocked eyebrow",
+    "raised inner eyebrows", "raised eyebrow", "glaring",
+    "solid circle eyes", "bags under eyes"
+  ],
+  hairStyle: [
+    "very short hair", "short hair", "medium hair", "long hair", "very long hair",
+    "pixie cut", "bob cut", "hime cut", "straight hair", "wavy hair", "curly hair",
+    "twintails", "short twintails", "low twintails", "two side up",
+    "ponytail", "side ponytail", "low ponytail", "high ponytail",
+    "braid", "single braid", "twin braids", "braided bangs",
+    "single hair bun", "double bun", "drill hair", "twin drills",
+    "blunt bangs", "hair between eyes", "forehead",
+    "messy hair", "ahoge", "hair over one eye"
+  ],
+  hairColor: [
+    "black hair", "brown hair", "blonde hair", "red hair", "pink hair",
+    "purple hair", "blue hair", "green hair", "white hair", "silver hair",
+    "grey hair", "orange hair", "aqua hair", "light blue hair", "dark blue hair",
+    "light green hair", "dark green hair", "light purple hair", "dark red hair",
+    "maroon hair", "violet hair", "lavender hair", "platinum blonde hair"
+  ],
+  hairColorTech: [
+    "multicolored hair", "gradient hair", "colored tips", "colored inner hair",
+    "two-tone hair", "split-color hair", "streaked hair"
+  ],
+  clothing: [
+    "casual clothes", "school uniform", "serafuku", "gym uniform",
+    "track suit", "cheerleader", "pajamas", "kigurumi",
+    "wedding dress", "gothic lolita", "overalls",
+    "kimono", "yukata", "china dress", "maid outfit", "sportswear",
+    "armor", "santa costume", "halloween costume", "witch",
+    "playboy bunny", "ninja"
+  ],
+  jobs: [
+    "maid", "waitress", "bartender", "nurse", "doctor",
+    "flight attendant", "office lady", "idol", "teacher", "miko",
+    "nun", "policewoman", "military uniform", "lifeguard",
+    "astronaut", "wizard", "samurai", "alchemist", "merchant"
+  ],
+  tops: [
+    "shirt", "t-shirt", "striped shirt", "tank top", "blouse",
+    "frilled shirt", "crop top", "tube top", "camisole",
+    "dress", "sundress", "denim dress", "pinafore dress",
+    "off-shoulder dress", "backless dress", "evening gown",
+    "sweater", "virgin killer sweater", "cardigan", "hoodie",
+    "jacket", "suit jacket", "vest", "coat", "trench coat",
+    "cape", "apron", "corset", "halterneck", "detached sleeves"
+  ],
+  bottoms: [
+    "skirt", "pleated skirt", "miniskirt", "long skirt", "pencil skirt",
+    "suspender skirt", "frilled skirt", "denim skirt", "plaid skirt",
+    "shorts", "short shorts", "dolphin shorts", "bike shorts",
+    "pants", "jeans", "torn jeans", "denim shorts", "yoga pants"
+  ],
+  legwear: [
+    "socks", "ankle socks", "kneehighs", "thighhighs", "loose socks",
+    "frilled legwear", "pantyhose", "fishnet thighhighs", "leggings",
+    "boots", "thigh boots", "high heel boots", "lace-up boots",
+    "high heels", "loafers", "mary janes", "sneakers", "sandals"
+  ],
+  swimsuit: [
+    "swimsuit", "one-piece swimsuit", "bikini", "school swimsuit",
+    "competition swimsuit", "frilled bikini", "side-tie bikini bottom",
+    "o-ring bikini", "sports bikini", "sailor bikini", "highleg swimsuit",
+    "sarong", "rash guard", "leotard"
+    ],
+  underwear: [
+    ],
+  clothingState: [
+    ],
+  clothingDamage: [
+    "open clothes", "unbuttoned", "unzipped", "zipper pull tab",
+    "adjusting clothes", "torn clothes", "torn shirt", "torn pants", "torn dress",
+    "torn legwear", "torn thighhighs"
+  ],
+  concealItem: [
+    "wrapped in blanket", "under covers", "towel"
+  ],
+  bodyCondition: [
+    "wet", "wet hair", "wet skin", "soaking wet", "dripping",
+    "sweaty", "sweatdrop", "steam", "steaming body", "trembling", "goosebumps", "dirty", "dirty face", "covered in mud", "blood", "bandaid", "bandages"
+  ],
+  headwear: [
+    "hat", "baseball cap", "beret", "beanie", "straw hat",
+    "witch hat", "top hat", "nurse cap", "santa hat", "bandana",
+    "crown", "tiara", "veil", "maid headdress", "hairband",
+    "hair ribbon", "hair scrunchie", "hairclip", "kanzashi",
+    "hair flower", "hair ornament"
+  ],
+  accessories: [
+    "glasses", "sunglasses", "goggles", "eyepatch",
+    "earrings", "choker", "collar", "necklace", "scarf",
+    "necktie", "bowtie", "neck ribbon", "belt",
+    "gloves", "elbow gloves", "fingerless gloves",
+    "bracelet", "wristband", "watch", "ring", "brooch",
+    "bag", "umbrella"
+  ],
+  props: [
+    "textbook", "pencil case", "library book", "kinchaku", "lunchbox",
+    "mechanical pencil", "ruler",
+    "disposable cup", "ice cream cone", "plastic bottle", "paper cup",
+    "snack bag", "bunch of grapes", "sandwich", "lunch tray", "coin",
+    "water glass", "cookie", "cupcake",
+    "sun hat", "hairbrush", "cosmetics pouch", "hand mirror",
+    "balloon", "flower bouquet", "instant camera", "concert ticket",
+    "picture frame", "origami paper", "stuffed toy",
+    "magazine", "mug", "blanket", "cushion", "remote control", "key",
+    "gift box", "envelope", "receipt", "flashlight",
+    "spray bottle", "potted plant", "yarn ball", "coin purse", "phone"
+  ],
+  kemonomimi: [
+    "animal ears", "cat ears", "dog ears", "fox ears", "rabbit ears",
+    "cat tail", "fox tail", "tail", "horns", "demon horns",
+    "halo", "angel wings", "demon wings", "fairy wings", "pointy ears"
+  ],
+  bodyPose: [
+    "lying", "on back", "on side", "on stomach", "fetal position",
+    "sitting", "kneeling", "on one knee", "squatting", "crossed legs",
+    "butterfly sitting", "indian style", "hugging own legs", "seiza",
+    "wariza", "yokozuwari", "reclining", "sitting backwards",
+    "standing", "legs apart", "standing on one leg", "contrapposto",
+    "all fours", "straddling" ],
+  actionPose: [
+    "walking", "running", "girly running", "jumping", "hopping",
+    "stretching", "yoga", "balancing", "bowing", "curtsey", "yawning",
+    "spinning", "crouching", "dynamic pose", "action pose",
+    "battle stance", "fighting stance"
+  ],
+  bodyLean: [
+    "arched back", "bent over", "leaning back", "leaning forward",
+    "arm support", "slouching", "superhero landing", "twisted torso",
+    "head tilt", "head down", "head back", "looking back",
+    "looking at viewer" ],
+  legPose: [
+    "crossed ankles", "legs folded", "legs together", "leg up", "legs up",
+    "knees to chest", "legs over head", "leg lift", "outstretched leg",
+    "split", "standing split", "knees apart feet together",
+    "knees together feet apart", "knee up", "knees up", "pigeon-toed",
+    "plantar flexion", "tiptoes", "tiptoe kiss" ],
+  armPose: [
+    "arm up", "hand up", "arms up", "hands up", "arm above head",
+    "arm on own head", "arm behind head", "arms behind head",
+    "arm at side", "arms at sides", "v arms", "arm behind back",
+    "arms behind back", "outstretched arm", "outstretched arms",
+    "spread arms", "reaching", "t-pose", "a-pose", "arms crossed",
+    "arm across waist", "flexing", "shrugging", "w arms",
+    "arm on knee", "arms on knees", "x arms"
+  ],
+  handGesture: [
+    "clenched hand", "clenched hands", "raised fist", "curled fingers",
+    "pinching sleeves", "index finger raised", "pointing",
+    "pointing at another", "pointing at self", "pointing at viewer",
+    "pointing forward", "pointing up", "finger to cheek",
+    "finger to own chin", "finger in own mouth", "finger to mouth",
+    "shushing", "thumbs up", "thumbs down", "pinky swear", "finger gun",
+    "double finger gun", "finger heart", "fox shadow puppet", "gyaru v",
+    "two-finger salute", "peace sign", "double peace", "v over eye",
+    "v over mouth", "w", "open hand", "spread fingers", "salute",
+    "straight-arm salute", "waving", "facepalm",
+    "cupping hands", "double thumbs up", "fidgeting", "heart hands",
+    "heart hands duo", "high five", "shadow puppet", "steepled fingers",
+    "interlocked fingers", "own hands clasped", "own hands together",
+    "x fingers" ],
+  handPosition: [
+    "hand on hip", "hands on hips", "hand in pocket", "hands in pockets",
+    "hand on own cheek", "hands on own cheeks", "hand on own chin",
+    "hand on own forehead", "hand on own head", "hands on own head",
+    "scratching head", "scratching cheek", "hand on own neck",
+    "hands on own neck", "hand on own shoulder", "hands on own shoulders",
+    "hand on own chest", "hands on own chest", "hand on own arm",
+    "hands on own arms", "hand on own elbow", "holding own arm",
+    "holding own wrist", "hands in opposite sleeves", "hand on own stomach",
+    "hands on own stomach", "hand on own thigh", "hands on own thighs",
+    "hand on own knee", "hands on own knees", "hat tip",
+    "adjusting headwear", "hand on headwear", "adjusting eyewear",
+    "hand on eyewear", "shading eyes", "stroking own chin",
+    "holding own hair", "playing with own hair", "twirling hair",
+    "hair flip", "hand in own hair", "hands in hair", "tucking hair",
+    "bunching hair", "head rest", "cheek pinching", "own cheek pinching"
+  ],
+  interaction: [
+    "holding weapon", "holding sword", "hug", "holding hands"
+  ],
+  characterPose: [
+    "rabbit pose", "horns pose", "paw pose", "claw pose", "ghost pose",
+    "ojou-sama pose", "villain pose", "zombie pose"
+  ],
+  covering: [
+    "covering face", "covering own eye", "covering own eyes",
+    "peeking through fingers", "covering own mouth", "hand over own mouth",
+    "covering own ears", "hands on own ears", "covering forehead",
+    "arm across chest",
+    "covering stomach" ],
+  hiding: [
+    "hiding", "peeking out", "hiding face", "hiding behind another",
+    "behind tree", "behind door", "behind wall", "behind curtain"
+  ],
+  expression: [
+    "blush", "serious expression", "surprised", "angry", "crying",
+    "tears", "sad", "embarrassed", "nervous", "shy",
+    "expressionless", "sleepy", "blush stickers", "full-face blush", "nose blush", "flustered"
+  ],
+  expressionPositive: [
+    "happy", "excited", "^_^", "^o^", ":D", ";D", "=v=", ">:)",
+    ";3", ":p", ":q", ";p", ";q"
+  ],
+  expressionNegative: [
+    "anger vein", "annoyed", "scowl", "frustrated", "turn pale",
+    "disappointed", "depressed", "gloom", "sobbing", "despair",
+    "traumatized", ">:(", ":t", ":c"
+  ],
+  expressionShockConfused: [
+    "screaming", "scared", "horrified", "panicking", "confused",
+    "thinking", "pensive", "wince", "o_o", ">o<", "@_@", ":|", ":/"
+  ],
+  expressionCalmTired: [
+    "determined", "disdain", "disgust", "exhausted", "sigh",
+    "sulking", "kubrick stare", "=_=", "|_|"
+  ],
+  kaomoji: [
+    "++", ";)", "xd", "<|><|>", "o3o", ":3"
+  ],
+  mouthState: [
+    "open mouth", "closed mouth", "wavy mouth", "diamond mouth", "triangle mouth", "x mouth",
+    "parted lips", "clenched teeth"
+  ],
+  mouthExpr: [
+    "smile", "light smile", "grin", "laughing", "smug", "pout",
+    "seductive smile", "smirk", "evil grin"
+  ],
+  camera: [
+    "from above", "from below", "from side", "from behind",
+    "pov", "close-up", "dutch angle", "bird's eye view",
+    "front view", "side view", "straight-on", "sideways",
+    "upside-down", "fisheye", "panorama", "vanishing point",
+    "perspective", "atmospheric perspective"
+  ],
+  framing: [
+    "face focus", "portrait", "upper body", "cowboy shot",
+    "full body", "wide shot", "lower body", "feet out of frame",
+    "profile", "multiple views"
+  ],
+  compositionLayout: [
+    "lineup", "column lineup", "negative space", "isometric",
+    "tachi-e", "symmetry", "polar opposites", "rotational symmetry",
+    "partially underwater shot"
+  ],
+  bgIndoorHome: [
+    "indoors", "bedroom", "messy room", "living room", "kitchen",
+    "dining room", "bathroom", "shower", "hotel room", "apartment", "onsen"
+  ],
+  bgIndoorSchool: [
+    "classroom", "school hallway", "school", "infirmary", "locker room",
+    "fitting room", "gym", "gym storeroom", "library"
+  ],
+  bgIndoorCommercial: [
+    "cafe", "bar", "convenience store", "movie theater", "stage",
+    "arcade", "casino", "shop", "restaurant", "ferris wheel"
+  ],
+  bgIndoorMisc: [
+    "office", "hospital", "laboratory", "aquarium",
+    "train interior", "car interior", "cockpit"
+  ],
+  bgWater: [
+    "ocean", "beach", "shore", "river", "lake", "pond", "waterfall",
+    "stream", "pier", "dock", "lighthouse", "island", "pool", "poolside",
+    "underwater"
+  ],
+  bgNature: [
+    "forest", "bamboo forest", "jungle", "mountain", "hill", "cliff",
+    "cave", "desert", "field", "flower field", "nature"
+  ],
+  bgCity: [
+    "city", "street", "alley", "sidewalk", "road", "town", "rooftop",
+    "cityscape", "train station", "bus stop"
+  ],
+  bgArchitecture: [
+    "park", "garden", "architecture", "skyscraper", "tower",
+    "clock tower", "bridge", "windmill", "running track", "stadium"
+  ],
+  bgFantasyPlace: [
+    "shrine", "castle", "ruins", "fantasy background", "battle scene",
+    "graveyard", "temple", "pagoda", "church", "floating island"
+  ],
+  bgSky: [
+    "starry sky", "night sky", "sunset", "sky", "blue sky", "cloudy sky",
+    "gradient sky", "orange sky", "grey sky", "purple sky", "red sky",
+    "pink sky", "clear sky", "multicolored sky", "moon", "star trail",
+    "constellation", "star (sky)", "shooting star"
+  ],
+  bgWeatherTime: [
+    "simple background", "white background", "outdoors", "summer festival",
+    "fireworks", "cherry blossoms", "autumn leaves", "rain", "snow",
+    "day", "morning", "evening", "night", "cloudy", "full moon"
+  ],
+  lighting: [
+    "soft lighting", "cinematic lighting", "backlighting", "rim lighting",
+    "side lighting", "spotlight", "stage lighting", "volumetric lighting",
+    "dynamic lighting", "sunlight", "dappled sunlight", "sunbeam",
+    "moonlight", "god rays", "neon glow", "lens flare", "bokeh",
+    "depth of field", "light particles", "sparkles", "glitter",
+    "motion blur", "chromatic aberration", "fog", "smoke",
+    "magic circle", "aura", "explosion", "lightning",
+    "falling petals", "falling leaves", "wind"
+  ],
+  rating: [
+    "general", "sensitive" ],
+  adult: [], // 全年齢版では未使用
+  custom: [], // 自由入力タグの受け皿。追加分はcustomTags.customに保存されチップとして残る
+  negative: [
+    "lowres", "bad anatomy", "bad hands", "extra fingers",
+    "missing fingers", "extra limbs", "worst quality", "low quality",
+    "jpeg artifacts", "blurry", "watermark", "signature", "username",
+    "text", "error", "cropped", "displeasing",
+    "bad quality", "worst detail", "sketch", "censor",
+    // 手足・指の数がブレるのを防ぐ(解剖学系)
+    "fused fingers", "too many fingers", "mutated hands",
+    "poorly drawn hands", "poorly drawn feet", "malformed limbs",
+    "extra arms", "extra legs", "missing arms", "missing legs",
+    "missing limbs", "extra digit", "fewer digits", "long neck",
+    "deformed", "disfigured", "mutation"
+  ]
+};
+
+// --- モデル別プリセット(品質タグ・デフォルトネガティブ) ---
+const MODEL_MODE_KEY = 'sd_prompt_builder_model_mode';
+const MODEL_PRESETS = {
+  animagine: {
+    label: "Animagine XL",
+    note: "品質タグ多め・ネガティブ長めが有効",
+    quality: [
+      "masterpiece", "best quality", "very aesthetic", "absurdres",
+      "highres", "anime screencap", "ultra-detailed", "amazing quality"
+    ],
+    negative: [
+      "lowres", "worst quality", "low quality", "bad anatomy",
+      "jpeg artifacts", "watermark", "signature", "text", "error"
+    ]
+  },
+  wai: {
+    label: "WAI / Illustrious",
+    note: "品質タグは3つだけ・ネガティブ短めが公式推奨(盛りすぎると逆にぼやける)",
+    quality: [
+      "masterpiece", "best quality", "amazing quality"
+    ],
+    negative: [
+      "bad quality", "worst quality", "worst detail", "sketch", "censor"
+    ]
+  }
+};
+let modelMode = localStorage.getItem(MODEL_MODE_KEY) === 'wai' ? 'wai' : 'animagine';
+function currentPreset() { return MODEL_PRESETS[modelMode]; }
+
+// --- キャラLoRAごとの推奨ネガティブ ---
+// そのキャラのチップを選ぶと、ネガティブ側へ自動で追記される(手動で消したい場合はネガ欄を直接編集)
+// 髪色や肌色など「学習が弱くて他の色に転びやすい要素」を打ち消す目的。キャラごとに内容が逆になる
+// (例: streaked hair はカナリィでは打ち消したいが、千速では逆に必要なので入れない)
+const CHARA_NEGATIVE = {};
+
+// 選択中のキャラチップに紐づく推奨ネガティブを重複なしで集める
+function charaNegativeTags() {
+  const out = [];
+  selected.forEach(s => {
+    (CHARA_NEGATIVE[s.tag] || []).forEach(t => { if (!out.includes(t)) out.push(t); });
+  });
+  return out;
+}
+
+// 上記カテゴリ内に混在させたR18タグ。トグルがOFFの間はこれらのチップだけ非表示にする
+const ADULT_TAGS = new Set([]); // 全年齢版のため空
+
+function isAdultToggleOn() {
+  return false; // SFW版はR18タグを収録していないため常に非表示
+}
+
+const DESC = {
+  // quality
+  "masterpiece": "傑作", "best quality": "最高品質", "very aesthetic": "美しい構図",
+  "absurdres": "超高解像度", "highres": "高解像度", "anime screencap": "アニメ静止画風",
+  "ultra-detailed": "超精密", "amazing quality": "高品質",
+  // style
+  "anime style": "アニメ調", "flat color": "平坦な塗り", "cel shading": "セル画風の陰影",
+  "detailed background": "背景を細かく描写", "simple background": "シンプルな背景",
+  "dynamic angle": "動きのある構図", "cinematic lighting": "映画風の照明", "soft lighting": "柔らかい光",
+  "monochrome": "モノクロ", "greyscale": "グレースケール", "chibi": "ちびキャラ・デフォルメ",
+  "pixel art": "ドット絵", "retro artstyle": "レトロな絵柄",
+  // lighting / effects
+  "backlighting": "逆光", "rim lighting": "輪郭を照らす光", "side lighting": "横からの光",
+  "spotlight": "スポットライト", "stage lighting": "ステージ照明",
+  "volumetric lighting": "空気中の光の筋", "dynamic lighting": "ダイナミックな光",
+  "sunlight": "日光", "dappled sunlight": "木漏れ日", "sunbeam": "太陽光線",
+  "moonlight": "月明かり", "god rays": "神々しい光の筋", "neon glow": "ネオンの輝き",
+  "lens flare": "レンズフレア", "bokeh": "背景の光のボケ", "depth of field": "被写界深度(前後ボケ)",
+  "light particles": "光の粒子", "sparkles": "キラキラ", "glitter": "ラメのような輝き",
+  "motion blur": "モーションブラー", "chromatic aberration": "色収差",
+  "fog": "霧", "smoke": "煙", "magic circle": "魔法陣", "aura": "オーラ",
+  "explosion": "爆発", "lightning": "雷", "falling petals": "舞い散る花びら",
+  "falling leaves": "舞い散る落ち葉", "wind": "風",
+  // style LoRA
+  // character
+  "1girl": "女の子1人", "1boy": "男の子1人", "solo": "単独", "2girls": "女の子2人", "duo": "2人組",
+  // eye color
+  "blue eyes": "青い瞳", "red eyes": "赤い瞳", "green eyes": "緑の瞳",
+  "black eyes": "黒い瞳", "brown eyes": "茶色の瞳",
+  "yellow eyes": "黄色い瞳", "purple eyes": "紫の瞳", "pink eyes": "ピンクの瞳",
+  "orange eyes": "オレンジの瞳", "aqua eyes": "水色の瞳", "grey eyes": "灰色の瞳",
+  "heterochromia": "オッドアイ(左右で違う色)",
+  // skin color
+  "pale skin": "色白(透けるような白肌)", "fair skin": "明るめの標準肌",
+  "tan": "小麦色・日焼け肌", "dark skin": "褐色肌",
+  // body type
+  "midriff peek": "腹チラ(お腹が見える服装)", "skinny": "痩せ型", "petite": "小柄",
+  "potbelly": "ぽっちゃり", "plump": "太め", "fat": "かなり太め", "curvy": "曲線的でむちっとした体型",
+  "slender": "スレンダー体型", "pregnant": "妊娠中",
+  // proportion (頭身・プロポーション)
+  "6 heads tall": "6頭身(やや低め・可愛い寄り)", "7 heads tall": "7頭身(標準的なアニメ体型)",
+  "8 heads tall": "8頭身(スタイル良い・モデル寄り)", "9 heads tall": "9頭身(かなり長身・非現実的)",
+  "proportional body": "バランスの取れた体型(脚が伸びすぎた時の補正用)",
+  "perfect anatomy": "理想的なプロポーション", "model body": "モデル体型",
+  "small head": "小顔", "small face": "顔を小さめに", "big head": "頭を大きめに(ちび寄り)",
+  "long legs": "脚が長い", "short legs": "脚が短い",
+  "long torso": "胴が長い", "long body": "体全体を長めに",
+  "narrow waist": "くびれた腰", "wide hips": "広い腰つき",
+  "broad shoulders": "肩幅が広い", "thick thighs": "太めの太もも",
+  "tall": "長身", "tall female": "長身の女性", "short": "低身長",
+  "average height": "平均的な身長",
+  "athletic": "引き締まった体型", "toned": "程よく筋肉のついた体型",
+  "muscular female": "筋肉質な女性",
+  // breast
+  "cleavage": "胸の谷間", "sideboob": "横乳が見える", "underboob": "下乳が見える",
+  "flat chest": "平らな胸・貧乳", "small breasts": "小さい胸", "medium breasts": "中くらいの胸",
+  "large breasts": "大きい胸", "huge breasts": "巨乳", "gigantic breasts": "爆乳",
+  "sagging breasts": "垂れた胸",
+  // eye shape (固定要素)
+  "tsurime": "つり目", "tareme": "たれ目", "jitome": "ジト目",
+  "long eyelashes": "長いまつ毛",
+  // eye type
+  "heart-shaped eyes": "ハート型の瞳", "cross-eyed": "寄り目", "half-closed eyes": "半目",
+  "sparkling eyes": "キラキラした瞳",
+  "eye contact": "目が合っている", "looking to the side": "横を見る",
+  "looking up": "上を見る", "looking down": "下を見る",
+  "looking away": "目をそらす", "sideways glance": "流し目・横目",
+  "upturned eyes": "上目遣い", "staring": "じっと見つめる",
+  "closed eyes": "目を閉じる", "wink": "ウインク",
+  // eyebrow expr (眉・目の演出)
+  "v-shaped eyebrows": "V字の眉", "furrowed brow": "眉をひそめる", "cocked eyebrow": "傾いた眉",
+  "raised inner eyebrows": "困り眉", "raised eyebrow": "片眉を上げる", "glaring": "睨む",
+  "solid circle eyes": "黒丸の目", "bags under eyes": "目の下のクマ",
+  // hair style
+  "long hair": "長髪", "short hair": "短髪", "medium hair": "ミディアムヘア",
+  "twintails": "ツインテール", "ponytail": "ポニーテール", "side ponytail": "サイドポニーテール",
+  "low ponytail": "低い位置のポニーテール", "high ponytail": "高い位置のポニーテール",
+  "braid": "三つ編み", "twin braids": "両サイド三つ編み", "bun": "お団子ヘア",
+  "double bun": "ツインお団子", "hime cut": "姫カット", "bob cut": "ボブカット",
+  "drill hair": "ドリルヘア", "wavy hair": "ウェーブヘア", "curly hair": "巻き毛",
+  "messy hair": "寝癖・乱れ髪", "ahoge": "アホ毛", "hair over one eye": "片目にかかる前髪",
+  // hair color
+  "black hair": "黒髪", "brown hair": "茶髪", "blonde hair": "金髪", "red hair": "赤髪",
+  "pink hair": "ピンク髪", "purple hair": "紫髪", "blue hair": "青髪", "green hair": "緑髪",
+  "white hair": "白髪", "silver hair": "銀髪", "grey hair": "灰色髪", "orange hair": "オレンジ髪",
+  "aqua hair": "アクア(水色寄り)髪", "light blue hair": "水色の髪", "dark blue hair": "濃い青髪",
+  "light green hair": "黄緑寄りの髪", "dark green hair": "深緑の髪", "light purple hair": "淡い紫髪",
+  "dark red hair": "暗い赤髪", "maroon hair": "えんじ色の髪", "violet hair": "菫色の髪",
+  "lavender hair": "ラベンダー色の髪", "platinum blonde hair": "プラチナブロンド",
+  "multicolored hair": "複数色の髪",
+  // clothing
+  "casual clothes": "普段着", "school uniform": "学校の制服", "serafuku": "セーラー服",
+  "gym uniform": "体操服", "swimsuit": "水着", "one-piece swimsuit": "ワンピース水着",
+  "bikini": "ビキニ", "dress": "ドレス", "sundress": "夏用ワンピース", "kimono": "着物",
+  "yukata": "浴衣", "maid outfit": "メイド服", "sportswear": "スポーツウェア", "hoodie": "パーカー",
+  "sweater": "セーター", "coat": "コート", "armor": "鎧", "cape": "マント", "gloves": "手袋",
+  "thighhighs": "ニーソックス", "boots": "ブーツ", "skirt": "スカート", "shorts": "ショートパンツ",
+  "jacket": "ジャケット",
+  // expression (全般・赤面)
+  "blush": "頬を赤らめる", "serious expression": "真剣な表情", "surprised": "驚いた表情",
+  "angry": "怒った表情", "crying": "泣いている", "tears": "涙", "sad": "悲しい表情",
+  "embarrassed": "照れている", "nervous": "緊張している", "shy": "恥ずかしがり",
+  "expressionless": "無表情", "sleepy": "眠そう", "blush stickers": "頬の赤いシール", "full-face blush": "顔全体が赤い",
+  "nose blush": "鼻周辺が赤い", "flustered": "動揺している",
+  // expressionPositive (喜び・満足・ドヤ顔)
+  "happy": "嬉しい", "excited": "興奮した", "^_^": "笑顔(顔文字)", "^o^": "口を開けて喜ぶ(顔文字)",
+  ":D": "笑顔(顔文字)", ";D": "笑顔・ウインク(顔文字)", "=v=": "満足気な笑顔(顔文字)",
+  ">:)": "得意げな笑み(顔文字)", ";3": "ウインク&猫口(顔文字)", ":p": "舌を出す・下(顔文字)",
+  ":q": "舌を出す・上(顔文字)", ";p": "舌を出す・下+ウインク(顔文字)", ";q": "舌を出す・上+ウインク(顔文字)",
+  // expressionNegative (怒り・悲しみ・絶望)
+  "anger vein": "怒りマーク", "annoyed": "苛立ち", "scowl": "眉をひそめる", "frustrated": "不満を感じる",
+  "turn pale": "青ざめる", "disappointed": "がっかり", "depressed": "落ち込んでいる", "gloom": "憂鬱",
+  "sobbing": "すすり泣き", "despair": "絶望", "traumatized": "ショックを受ける",
+  ">:(": "怒り(顔文字)", ":t": "ふくれっ面(顔文字)", ":c": "しょんぼり(顔文字)",
+  // expressionShockConfused (驚き・恐怖・困惑)
+  "screaming": "叫ぶ", "scared": "怖がる", "horrified": "恐怖", "panicking": "パニック",
+  "confused": "困惑", "thinking": "考え中", "pensive": "物思いにふける", "wince": "顔をしかめる",
+  "o_o": "驚き(顔文字)", ">o<": "ひるんだ表情(顔文字)", "@_@": "ぐるぐる目(顔文字)",
+  ":|": "考え中(顔文字)", ":/": "微妙な表情(顔文字)",
+  // expressionCalmTired (真剣・冷静・疲労)
+  "determined": "決意", "disdain": "軽蔑", "disgust": "嫌悪", "exhausted": "疲れた",
+  "sigh": "ため息", "sulking": "ふてくされる", "kubrick stare": "冷たい視線",
+  "=_=": "疲れ・呆れ顔(顔文字)", "|_|": "縦線の目・冷静(顔文字)",
+  // kaomoji (顔文字・ネットスラング)
+  "++": "しいたけ目・キラキラマーク(顔文字)", ";)": "ウインク(顔文字)", "xd": "爆笑(顔文字)",
+  "<|><|>": "猫の目(顔文字)", "o3o": "3字型の口(顔文字)", ":3": "猫口(顔文字)",
+  // mouthState (口の状態)
+  "open mouth": "口を開ける", "closed mouth": "口を閉じる", "wavy mouth": "波打つ口", "diamond mouth": "ひし形の口", "triangle mouth": "三角形の口",
+  "x mouth": "X字の口", "parted lips": "半開きの口", "clenched teeth": "歯を食いしばる",
+  // mouthExpr (口の表現)
+  "smile": "笑顔", "light smile": "微笑み", "grin": "にやり", "laughing": "笑っている",
+  "smug": "ドヤ顔", "pout": "むくれ顔", "seductive smile": "妖艶な微笑み",
+  "smirk": "ニヤリとした笑み",
+  "evil grin": "邪悪な笑み",
+  // camera
+  "from above": "上から見下ろす", "from below": "下から見上げる", "from side": "横から",
+  "from behind": "後ろから", "pov": "主観視点", "close-up": "接写・アップ",
+  "dutch angle": "斜めに傾けた構図", "bird's eye view": "俯瞰",
+  "front view": "正面から", "side view": "横顔・横向き",
+  "straight-on": "正面から(構図)", "sideways": "横向き", "upside-down": "逆さま",
+  "fisheye": "魚眼レンズ", "panorama": "パノラマ", "vanishing point": "消失点",
+  "perspective": "遠近法", "atmospheric perspective": "大気遠近法",
+  // framing
+  "face focus": "顔のアップ", "portrait": "顔中心の構図", "upper body": "バストアップ",
+  "cowboy shot": "膝より上（太もも辺りまで）", "full body": "全身", "wide shot": "引きの構図（全体を広く）",
+  "lower body": "下半身", "feet out of frame": "足が画面外", "profile": "横顔",
+  "multiple views": "複数視点",
+  // compositionLayout (配置・対称性)
+  "lineup": "横一列に並べる", "column lineup": "列配置", "negative space": "余白を活かす構図",
+  "isometric": "アイソメトリック", "tachi-e": "立ち絵", "symmetry": "対称",
+  "polar opposites": "正反対", "rotational symmetry": "回転対称",
+  "partially underwater shot": "一部が水中",
+  // bgIndoorHome (住居・生活空間)
+  "indoors": "屋内", "bedroom": "寝室", "messy room": "散らかった部屋", "living room": "リビング",
+  "kitchen": "キッチン", "dining room": "ダイニング", "bathroom": "浴室", "shower": "シャワー室",
+  "hotel room": "ホテルの部屋", "apartment": "アパート", "onsen": "温泉",
+  // bgIndoorSchool (学校・保健施設)
+  "classroom": "教室", "school hallway": "学校の廊下", "school": "学校", "infirmary": "保健室",
+  "locker room": "更衣室・ロッカールーム", "fitting room": "試着室", "gym": "体育館・ジム",
+  "gym storeroom": "体育倉庫", "library": "図書館",
+  // bgIndoorCommercial (商業・娯楽施設)
+  "cafe": "カフェ", "bar": "バー・居酒屋", "convenience store": "コンビニ", "movie theater": "映画館",
+  "stage": "ステージ", "arcade": "ゲームセンター", "casino": "カジノ", "shop": "店舗",
+  "restaurant": "レストラン", "ferris wheel": "観覧車",
+  // bgIndoorMisc (仕事・乗り物)
+  "office": "オフィス", "hospital": "病院", "laboratory": "研究室", "aquarium": "水族館",
+  "train interior": "電車内(車内)", "car interior": "車内(自動車)", "cockpit": "コックピット・操縦席",
+  // bgWater (水辺・海)
+  "ocean": "海", "beach": "浜辺", "shore": "岸辺", "river": "川", "lake": "湖", "pond": "池",
+  "waterfall": "滝", "stream": "小川", "pier": "桟橋", "dock": "埠頭", "lighthouse": "灯台",
+  "island": "島", "pool": "プール", "poolside": "プールサイド", "underwater": "水中",
+  // bgNature (自然・地形)
+  "forest": "森", "bamboo forest": "竹林", "jungle": "ジャングル", "mountain": "山", "hill": "丘",
+  "cliff": "崖", "cave": "洞窟", "desert": "砂漠", "field": "野原", "flower field": "花畑",
+  "nature": "自然",
+  // bgCity (都市・街路)
+  "city": "街", "street": "街路", "alley": "路地裏", "sidewalk": "歩道", "road": "道路",
+  "town": "町", "rooftop": "屋上", "cityscape": "都市景観", "train station": "駅",
+  "bus stop": "バス停",
+  // bgArchitecture (建築・公園・スポーツ)
+  "park": "公園", "garden": "庭園", "architecture": "建築物", "skyscraper": "超高層ビル",
+  "tower": "塔", "clock tower": "時計塔", "bridge": "橋", "windmill": "風車",
+  "running track": "陸上トラック", "stadium": "競技場",
+  // bgFantasyPlace (ファンタジー・宗教・遺跡)
+  "shrine": "神社", "castle": "城", "ruins": "遺跡・廃墟", "fantasy background": "ファンタジー風背景",
+  "battle scene": "戦闘シーン", "graveyard": "墓地", "temple": "寺院", "pagoda": "五重塔・仏塔",
+  "church": "教会", "floating island": "浮遊島",
+  // bgSky (空・天体)
+  "starry sky": "星空", "night sky": "夜空", "sunset": "夕焼け", "sky": "空", "blue sky": "青空",
+  "cloudy sky": "曇り空", "gradient sky": "グラデーションの空", "orange sky": "オレンジ色の空",
+  "grey sky": "灰色の空", "purple sky": "紫の空", "red sky": "赤い空", "pink sky": "ピンクの空",
+  "clear sky": "晴れた空", "multicolored sky": "多色の空", "moon": "月", "star trail": "星の軌跡",
+  "constellation": "星座", "star (sky)": "星空(星そのもの)", "shooting star": "流れ星",
+  // bgWeatherTime (天候・時間帯・季節行事)
+  "simple background": "シンプルな背景", "white background": "白背景", "outdoors": "屋外",
+  "summer festival": "夏祭り", "fireworks": "花火", "cherry blossoms": "桜", "autumn leaves": "紅葉",
+  "rain": "雨", "snow": "雪", "day": "昼", "morning": "朝", "evening": "夕方", "night": "夜",
+  "cloudy": "曇り", "full moon": "満月",
+  // hair style 追加分
+  "very short hair": "ベリーショート", "very long hair": "ベリーロング", "pixie cut": "ピクシーカット",
+  "straight hair": "ストレートヘア", "short twintails": "ショートツインテール",
+  "low twintails": "ローツインテール", "two side up": "ツーサイドアップ",
+  "single braid": "一本三つ編み", "braided bangs": "前髪編み込み",
+  "single hair bun": "お団子ヘア", "twin drills": "ツインドリル",
+  "blunt bangs": "前髪ぱっつん", "hair between eyes": "目の間に前髪", "forehead": "おでこ出し",
+  // hair color 技法
+  "gradient hair": "グラデーションヘア(色2つと併用)", "colored tips": "毛先だけ別色(色2つと併用)",
+  "colored inner hair": "インナーカラー(色2つと併用)", "two-tone hair": "ツートーンヘア(色2つと併用)",
+  "split-color hair": "左右で色分け(色2つと併用)", "streaked hair": "メッシュ(色2つと併用)",
+  // eye color 技法
+  "gradient eyes": "グラデーションの瞳(色2つと併用)", "multicolored eyes": "複数色の瞳",
+  // clothing 追加分
+  "track suit": "ジャージ", "cheerleader": "チアリーダー", "pajamas": "パジャマ",
+  "kigurumi": "着ぐるみパジャマ", "wedding dress": "ウェディングドレス",
+  "gothic lolita": "ゴスロリ", "overalls": "オーバーオール", "china dress": "チャイナドレス",
+  "santa costume": "サンタ衣装", "halloween costume": "ハロウィン衣装", "witch": "魔女",
+  "playboy bunny": "バニーガール", "ninja": "忍者",
+  // jobs
+  "maid": "メイド", "waitress": "ウェイトレス", "bartender": "バーテンダー",
+  "nurse": "ナース", "doctor": "女医", "flight attendant": "客室乗務員",
+  "office lady": "OL", "idol": "アイドル", "teacher": "教師", "miko": "巫女",
+  "nun": "シスター", "policewoman": "婦人警官", "military uniform": "軍服",
+  "lifeguard": "ライフガード", "astronaut": "宇宙飛行士", "wizard": "魔法使い",
+  "samurai": "侍", "alchemist": "錬金術師", "merchant": "商人",
+  // tops
+  "shirt": "シャツ", "t-shirt": "Tシャツ", "striped shirt": "ストライプシャツ",
+  "tank top": "タンクトップ", "blouse": "ブラウス", "frilled shirt": "フリルシャツ",
+  "crop top": "クロップトップ(お腹出し)", "tube top": "チューブトップ", "camisole": "キャミソール",
+  "denim dress": "デニムワンピース", "pinafore dress": "エプロン風ワンピース",
+  "off-shoulder dress": "オフショルダードレス", "backless dress": "背中開きドレス",
+  "evening gown": "イブニングドレス", "virgin killer sweater": "背中開きセーター",
+  "cardigan": "カーディガン", "suit jacket": "スーツジャケット", "vest": "ベスト",
+  "trench coat": "トレンチコート", "apron": "エプロン", "corset": "コルセット",
+  "halterneck": "ホルターネック", "detached sleeves": "離れ袖",
+  // bottoms
+  "pleated skirt": "プリーツスカート", "miniskirt": "ミニスカート", "long skirt": "ロングスカート",
+  "pencil skirt": "ペンシルスカート", "suspender skirt": "サスペンダースカート",
+  "frilled skirt": "フリルスカート", "denim skirt": "デニムスカート", "plaid skirt": "チェック柄スカート",
+  "short shorts": "ホットパンツ", "dolphin shorts": "ドルフィンパンツ", "bike shorts": "スパッツ",
+  "pants": "長ズボン", "jeans": "ジーンズ", "torn jeans": "ダメージジーンズ",
+  "denim shorts": "デニムショートパンツ", "yoga pants": "ヨガパンツ",
+  // legwear
+  "socks": "靴下", "ankle socks": "アンクルソックス", "kneehighs": "膝までのソックス",
+  "loose socks": "ルーズソックス", "frilled legwear": "フリル付きソックス",
+  "pantyhose": "パンスト", "fishnet thighhighs": "網タイツ", "leggings": "レギンス",
+  "thigh boots": "サイハイブーツ", "high heel boots": "ハイヒールブーツ",
+  "lace-up boots": "編み上げブーツ", "high heels": "ハイヒール", "loafers": "ローファー",
+  "mary janes": "ストラップシューズ", "sneakers": "スニーカー", "sandals": "サンダル",
+  // swimsuit
+  "school swimsuit": "スクール水着", "competition swimsuit": "競泳水着",
+  "frilled bikini": "フリルビキニ", "side-tie bikini bottom": "紐ビキニ",
+  "o-ring bikini": "Oリングビキニ", "sports bikini": "スポーツビキニ",
+  "sailor bikini": "セーラービキニ", "highleg swimsuit": "ハイレグ水着",
+  "sarong": "パレオ", "rash guard": "ラッシュガード", "leotard": "レオタード",
+  // underwear 追加分
+  // headwear
+  "hat": "帽子", "baseball cap": "キャップ", "beret": "ベレー帽", "beanie": "ニット帽",
+  "straw hat": "麦わら帽子", "witch hat": "魔女の帽子", "top hat": "シルクハット",
+  "nurse cap": "ナースキャップ", "santa hat": "サンタ帽", "bandana": "バンダナ",
+  "crown": "王冠", "tiara": "ティアラ", "veil": "ヴェール", "maid headdress": "メイドのホワイトブリム",
+  "hairband": "ヘアバンド・カチューシャ", "hair ribbon": "ヘアリボン", "hair scrunchie": "シュシュ",
+  "hairclip": "ヘアクリップ", "kanzashi": "かんざし", "hair flower": "髪飾りの花",
+  "hair ornament": "髪飾り",
+  // accessories
+  "glasses": "メガネ", "sunglasses": "サングラス", "goggles": "ゴーグル", "eyepatch": "眼帯",
+  "earrings": "イヤリング", "choker": "チョーカー", "collar": "首輪", "necklace": "ネックレス",
+  "scarf": "マフラー・スカーフ", "necktie": "ネクタイ", "bowtie": "蝶ネクタイ",
+  "neck ribbon": "ネックリボン", "belt": "ベルト", "elbow gloves": "ロンググローブ",
+  "fingerless gloves": "指ぬきグローブ", "bracelet": "ブレスレット", "wristband": "リストバンド",
+  "watch": "腕時計", "ring": "指輪", "brooch": "ブローチ", "bag": "バッグ", "umbrella": "傘",
+  // props (持ち物・小物)
+  "textbook": "教科書", "pencil case": "筆箱", "library book": "図書館の本",
+  "kinchaku": "巾着袋", "lunchbox": "弁当箱", "mechanical pencil": "シャープペン", "ruler": "定規",
+  "disposable cup": "使い捨てカップ", "ice cream cone": "コーンアイス", "plastic bottle": "ペットボトル",
+  "paper cup": "紙コップ", "snack bag": "お菓子袋", "bunch of grapes": "ぶどう",
+  "sandwich": "サンドイッチ", "lunch tray": "食堂トレー", "coin": "小銭", "water glass": "グラス",
+  "cookie": "クッキー", "cupcake": "カップケーキ",
+  "sun hat": "つば広帽子", "hairbrush": "ヘアブラシ", "cosmetics pouch": "化粧ポーチ", "hand mirror": "手鏡",
+  "balloon": "風船", "flower bouquet": "花束", "instant camera": "インスタントカメラ",
+  "concert ticket": "コンサートチケット", "picture frame": "写真立て", "origami paper": "折り紙",
+  "stuffed toy": "ぬいぐるみ",
+  "magazine": "雑誌", "mug": "マグカップ", "blanket": "ブランケット", "cushion": "クッション",
+  "remote control": "リモコン", "key": "鍵", "gift box": "贈り物の箱", "envelope": "封筒",
+  "receipt": "レシート", "flashlight": "懐中電灯",
+  "spray bottle": "スプレーボトル", "potted plant": "鉢植え", "yarn ball": "毛糸玉",
+  "coin purse": "小銭入れ", "phone": "スマートフォン",
+  // kemonomimi
+  "animal ears": "けもみみ全般", "cat ears": "猫耳", "dog ears": "犬耳", "fox ears": "狐耳",
+  "rabbit ears": "うさ耳", "cat tail": "猫のしっぽ", "fox tail": "狐のしっぽ", "tail": "しっぽ",
+  "horns": "角", "demon horns": "悪魔の角", "halo": "天使の輪", "angel wings": "天使の翼",
+  "demon wings": "悪魔の翼", "fairy wings": "妖精の羽", "pointy ears": "エルフ耳",
+  // bodyPose (基本姿勢)
+  "lying": "横たわる", "on back": "仰向け", "on side": "横向きに寝る", "on stomach": "うつ伏せ",
+  "fetal position": "体を丸めて寝る", "sitting": "座っている", "kneeling": "膝をつく",
+  "on one knee": "片膝をつく", "squatting": "しゃがむ", "crossed legs": "足を組む",
+  "butterfly sitting": "蝶々座り", "indian style": "あぐら", "hugging own legs": "体育座り",
+  "seiza": "正座", "wariza": "女の子座り(ぺたん座り)", "yokozuwari": "横座り",
+  "reclining": "もたれてくつろぐ", "sitting backwards": "椅子に逆向きに座る",
+  "standing": "立っている", "legs apart": "脚を広げて立つ", "standing on one leg": "片足立ち",
+  "contrapposto": "片足重心で立つ", "all fours": "四つん這い", "straddling": "跨がる",
+  // actionPose (動作)
+  "walking": "歩いている", "running": "走っている", "girly running": "女の子走り",
+  "jumping": "ジャンプしている", "hopping": "前方へジャンプ", "stretching": "伸びをする",
+  "yoga": "ヨガ", "balancing": "バランスをとる", "bowing": "お辞儀",
+  "curtsey": "カーテシー(スカートの両端を持ち膝を曲げる仕草)", "yawning": "あくびをする",
+  "spinning": "回転する", "crouching": "低い姿勢でかがむ", "dynamic pose": "躍動感のあるポーズ",
+  "action pose": "アクションポーズ", "battle stance": "戦闘態勢", "fighting stance": "格闘の構え",
+  // bodyLean (体の傾き・頭の向き)
+  "arched back": "背中を反らす", "bent over": "前かがみになる", "leaning back": "後ろに寄りかかる",
+  "leaning forward": "前かがみ・前に寄りかかる", "arm support": "腕で体を支える",
+  "slouching": "猫背", "superhero landing": "三点着地", "twisted torso": "体をひねる・振り返る",
+  "head tilt": "首をかしげる", "head down": "下を向く", "head back": "頭を後ろに反らす",
+  "looking back": "振り返る", "looking at viewer": "こちらを見る", // legPose (脚のポーズ)
+  "crossed ankles": "足首をクロスさせる", "legs folded": "足を折りたたむ", "legs together": "足を閉じる",
+  "leg up": "片足を上げる", "legs up": "両足を上げる", "knees to chest": "両膝を胸に引き寄せる",
+  "legs over head": "両足を頭上に上げる", "leg lift": "片足を持ち上げる",
+  "outstretched leg": "足を前や横に伸ばす", "split": "開脚", "standing split": "立ったまま片足を高く上げる(I字バランス)",
+  "knees apart feet together": "膝を開き足を揃える",
+  "knees together feet apart": "膝を揃え足を開く", "knee up": "片膝を上げる", "knees up": "両膝を上げる",
+  "pigeon-toed": "内股", "plantar flexion": "つま先を下に向ける", "tiptoes": "つま先立ち",
+  "tiptoe kiss": "つま先立ちでキス", // armPose (腕のポーズ)
+  "arm up": "片手を上げる(目線より上)", "hand up": "片手を上げる(目線より下)",
+  "arms up": "両手を上げる(目線より上)", "hands up": "両手を上げる(目線より下)",
+  "arm above head": "腕を頭上に上げる", "arm on own head": "頭に腕を乗せる",
+  "arm behind head": "頭の後ろに腕を回す", "arms behind head": "両手を頭の後ろに",
+  "arm at side": "腕を体の横に", "arms at sides": "両腕を体の横に", "v arms": "V字型の腕のポーズ",
+  "arm behind back": "背中に腕を回す", "arms behind back": "両手を後ろに隠す",
+  "outstretched arm": "腕を伸ばす", "outstretched arms": "両腕を前に伸ばす",
+  "spread arms": "両腕を広げる", "reaching": "手を伸ばす", "t-pose": "T字型のポーズ",
+  "a-pose": "A字型のポーズ", "arms crossed": "腕組み", "arm across waist": "腰に腕を回す",
+  "flexing": "マッスルポーズ", "shrugging": "肩をすくめる", "w arms": "W字型の腕のポーズ",
+  "arm on knee": "腕を膝に置く", "arms on knees": "両腕を膝に置く", "x arms": "腕を交差する",
+  // handGesture (手の形・指のジェスチャー)
+  "clenched hand": "拳を握る", "clenched hands": "両手で握り拳を作る", "raised fist": "拳を突き上げる",
+  "curled fingers": "指を曲げる", "pinching sleeves": "袖をつまむ", "index finger raised": "人差し指を立てる",
+  "pointing": "指をさす", "pointing at another": "他人を指差す", "pointing at self": "自分を指差す",
+  "pointing at viewer": "見ている人を指差す", "pointing forward": "前を指差す", "pointing up": "上を指差す",
+  "finger to cheek": "指を頬に当てる", "finger to own chin": "指を顎に当てる",
+  "finger in own mouth": "指を口に入れる", "finger to mouth": "口元に指を当てる",
+  "shushing": "「シーッ」のジェスチャー", "thumbs up": "親指を立てる", "thumbs down": "親指を下に向ける",
+  "pinky swear": "指切り", "finger gun": "指で銃を作る仕草", "double finger gun": "両手で指銃",
+  "finger heart": "指先でハート", "fox shadow puppet": "狐の手影絵", "gyaru v": "ギャルピース",
+  "two-finger salute": "2本指の敬礼", "peace sign": "ピース", "double peace": "両手でピース",
+  "v over eye": "目の上でVサイン", "v over mouth": "口の上でVサイン", "w": "Wサイン",
+  "open hand": "手を開く", "spread fingers": "指を広げる", "salute": "敬礼",
+  "straight-arm salute": "直立敬礼", "waving": "手を振る", "facepalm": "顔を手で覆う",
+  "peeking through fingers": "指の間から覗く", "cupping hands": "両手で何かをすくう仕草",
+  "double thumbs up": "両手で親指を立てる", "fidgeting": "手をいじる", "heart hands": "手でハートを作る",
+  "heart hands duo": "2人でハートを作る", "high five": "ハイタッチ", "shadow puppet": "手影絵",
+  "steepled fingers": "指先を合わせる", "interlocked fingers": "指を組む",
+  "own hands clasped": "手を前で組む", "own hands together": "自分の手を合わせる",
+  "x fingers": "指を交差する", // handPosition (手を置く位置)
+  "hand on hip": "腰に手を当てる", "hands on hips": "腰に両手を当てる", "hand in pocket": "ポケットに手を入れる",
+  "hands in pockets": "ポケットに両手を入れる", "hand on own cheek": "頬に手を当てる",
+  "hands on own cheeks": "両手を頬に当てる", "hand on own chin": "顎に手を当てる",
+  "hand on own forehead": "額に手を当てる", "hand on own head": "頭に手を置く",
+  "hands on own head": "両手を頭に置く", "scratching head": "頭を掻く", "scratching cheek": "頬を掻く",
+  "hand on own neck": "首に手を置く", "hands on own neck": "首に両手を置く",
+  "hand on own shoulder": "肩に手を置く", "hands on own shoulders": "両肩に手を置く",
+  "hand on own chest": "胸に手を置く", "hands on own chest": "胸に両手を置く",
+  "hand on own arm": "腕に手を置く", "hands on own arms": "腕に両手を置く",
+  "hand on own elbow": "肘に手を当てる", "holding own arm": "腕を持つ", "holding own wrist": "手首を持つ",
+  "hands in opposite sleeves": "手を反対側の袖に入れる", "hand on own stomach": "腹部に手を当てる",
+  "hands on own stomach": "腹部に両手を当てる", "hand on own thigh": "太ももに手を置く",
+  "hands on own thighs": "太ももに両手を置く", "hand on own knee": "膝に手を置く",
+  "hands on own knees": "膝に両手を置く", "hat tip": "帽子を触るジェスチャー",
+  "adjusting headwear": "帽子を直す", "hand on headwear": "帽子に手を添える",
+  "adjusting eyewear": "メガネを直す", "hand on eyewear": "メガネに手を添える",
+  "covering face": "顔を手で覆う", "shading eyes": "日差しを手で遮る", "covering own eye": "片目を隠す",
+  "covering own eyes": "両目を隠す", "covering own mouth": "口を隠す", "hand over own mouth": "口を手で覆う",
+  "covering own ears": "耳を隠す", "hands on own ears": "両耳に手を当てる",
+  "stroking own chin": "自分の顎を撫でる", "holding own hair": "髪を持つ", "playing with own hair": "髪いじり",
+  "twirling hair": "髪をくるくる巻く仕草", "hair flip": "髪をかき上げる", "hand in own hair": "髪に手を入れる",
+  "hands in hair": "髪に両手を入れる", "tucking hair": "髪を耳にかける", "bunching hair": "手ツインテ(髪を束ねる仕草)",
+  "head rest": "頬杖", "cheek pinching": "頬をつまむ(他者/自分どちらも)", "own cheek pinching": "自分の頬をつまむ",
+  // interaction (絡み・持ち物のポーズ)
+  "holding weapon": "武器を持つ", "holding sword": "剣を持つ", "hug": "抱きしめる", "holding hands": "手をつなぐ",
+  // characterPose (演出・キャラクター性のあるポーズ)
+  "rabbit pose": "うさぎポーズ", "horns pose": "角ポーズ", "paw pose": "猫の手ポーズ",
+  "claw pose": "ガオーポーズ(爪を立てる仕草)", "ghost pose": "幽霊ポーズ", "ojou-sama pose": "お嬢様ポーズ",
+  "villain pose": "悪役ポーズ", "zombie pose": "ゾンビポーズ",
+  // covering (隠す・覆う) ※顔まわりの覆う系は「手を置く位置」からこちらへ集約
+  "covering forehead": "額を隠す", "arm across chest": "腕を胸の前に回して隠す",
+  "covering stomach": "お腹を隠す", // hiding (物陰・他者に隠れる)
+  "hiding": "隠れている", "peeking out": "物陰からのぞく(hidingと併用が定番)",
+  "hiding face": "顔を伏せて隠す", "hiding behind another": "他の人物の後ろに隠れる",
+  "behind tree": "木の陰", "behind door": "ドアの陰", "behind wall": "壁の陰",
+  "behind curtain": "カーテンの陰",
+  // clothingDamage (服の乱れ・ずらし・破損)
+  "open clothes": "服を開けている", "unbuttoned": "ボタンを外している",
+  "unzipped": "ジッパーを下げている", "zipper pull tab": "ジッパーの引き手",
+  "adjusting clothes": "服を直す仕草", "torn clothes": "服が破れている", "torn shirt": "シャツが破れている",
+  "torn pants": "ズボンが破れている", "torn dress": "ドレスが破れている",
+  "torn legwear": "靴下・タイツが破れている", "torn thighhighs": "ニーソが破れている",
+  // concealItem (布・物で隠す)
+  "wrapped in blanket": "毛布にくるまる", "under covers": "布団・毛布の中",
+  "towel": "タオル",
+  // bodyCondition (濡れ・汚れ・体の状態)
+  "wet": "濡れている", "wet hair": "濡れ髪", "wet skin": "濡れた肌",
+  "soaking wet": "ずぶ濡れ", "dripping": "水が滴っている",
+  "sweaty": "汗ばんでいる", "sweatdrop": "汗マーク(焦り・困惑の記号)",
+  "steam": "湯気", "steaming body": "身体から立つ湯気(湯上がりなど)",
+  "trembling": "震えている",
+  "goosebumps": "鳥肌", "dirty": "汚れている", "dirty face": "顔が汚れている",
+  "covered in mud": "泥まみれ", "blood": "血", "bandaid": "絆創膏", "bandages": "包帯",
+  // adult
+  // rating
+  "general": "全年齢", "sensitive": "やや際どい(水着・下着程度)",
+  // negative
+  "lowres": "低解像度", "bad anatomy": "崩れた体型", "bad hands": "崩れた手",
+  "extra fingers": "指が多い", "missing fingers": "指が足りない", "extra limbs": "手足が多い",
+  "worst quality": "最低品質", "low quality": "低品質", "jpeg artifacts": "JPEG特有のノイズ",
+  "blurry": "ぼやけている", "watermark": "透かし", "signature": "署名", "username": "ユーザー名の表示",
+  "text": "文字", "error": "描画エラー", "cropped": "見切れ", "displeasing": "不快な見た目",
+  "bad quality": "低品質", "worst detail": "粗いディテール", "sketch": "ラフ画", "censor": "モザイク・検閲",
+  // negative (解剖学系)
+  "fused fingers": "指がくっついている", "too many fingers": "指の数が多い",
+  "mutated hands": "崩れた手", "poorly drawn hands": "手の描写が粗い",
+  "poorly drawn feet": "足の描写が粗い", "malformed limbs": "手足の形が崩れている",
+  "extra arms": "腕が多い", "extra legs": "脚が多い",
+  "missing arms": "腕が足りない", "missing legs": "脚が足りない",
+  "missing limbs": "手足が足りない", "extra digit": "指(節)が多い",
+  "fewer digits": "指(節)が少ない", "long neck": "首が伸びている",
+  "deformed": "変形している", "disfigured": "見た目が崩れている", "mutation": "突然変異的な崩れ"
+};
+
+const GROUP_COLORS = {
+  quality: "#6c8cff",
+  rating: "#d946ef",
+  style: "#38bdf8",
+  styleLora: "#8b5cf6",
+  character: "#818cf8",
+  bodyType: "#d97706",
+  proportion: "#b45309",
+  breast: "#fb7185",
+  eyeColor: "#2dd4bf",
+  eyeShape: "#67e8f9",
+  eyeType: "#5eead4",
+  eyebrowExpr: "#a7f3d0",
+  breastView: "#fda4af",
+  skinColor: "#f0a36e",
+  hairStyle: "#c084fc",
+  hairColor: "#f472b6",
+  hairColorTech: "#e879f9",
+  clothing: "#34d399",
+  jobs: "#10b981",
+  tops: "#6ee7b7",
+  bottoms: "#84cc16",
+  legwear: "#a3e635",
+  swimsuit: "#38bdf8",
+  underwear: "#f9a8d4",
+  clothingState: "#f43f5e",
+  clothingDamage: "#fb7185",
+  concealItem: "#e2e8f0",
+  bodyCondition: "#7dd3fc",
+  headwear: "#fbbf24",
+  accessories: "#fcd34d",
+  props: "#fde68a",
+  kemonomimi: "#c4b5fd",
+  bodyPose: "#f59e0b",
+  actionPose: "#f97316",
+  bodyLean: "#fdba74",
+  legPose: "#fcd34d",
+  armPose: "#fdc88a",
+  handGesture: "#fed7aa",
+  handPosition: "#fbbf24",
+  interaction: "#ea580c",
+  characterPose: "#d97706",
+  covering: "#c2410c",
+  hiding: "#9a3412",
+  expression: "#fb923c",
+  expressionPositive: "#fbbf24",
+  expressionNegative: "#f87171",
+  expressionShockConfused: "#fda4af",
+  expressionCalmTired: "#fdba74",
+  kaomoji: "#fed7aa",
+  mouthState: "#eab308",
+  mouthExpr: "#facc15",
+  camera: "#22d3ee",
+  framing: "#4ade80",
+  compositionLayout: "#67e8f9",
+  bgIndoorHome: "#a8a29e",
+  bgIndoorSchool: "#bcaaa4",
+  bgIndoorCommercial: "#d6d3d1",
+  bgIndoorMisc: "#78716c",
+  bgWater: "#5eead4",
+  bgNature: "#86efac",
+  bgCity: "#a3e635",
+  bgArchitecture: "#84cc16",
+  bgFantasyPlace: "#c4b5fd",
+  bgSky: "#93c5fd",
+  bgWeatherTime: "#bef264",
+  lighting: "#fde047",
+  adult: "#e11d6a",
+  negative: "#ef4444",
+  custom: "#9ca3af"
+};
+
+// 出力順: 画質 → 人物(体型・胸・目・髪) → 表情 → 服装 → 動作 → カメラ/構図 → 背景 → 成人向け → その他
+// 出力順もパネルと同じ「身体の上から」の並びに合わせる
+const CATEGORY_ORDER = [
+  'quality', 'rating', 'style', 'styleLora', 'character',
+  'hairStyle', 'hairColor', 'hairColorTech', 'eyeColor', 'eyeShape',
+  'skinColor', 'breast', 'bodyType', 'proportion', 'kemonomimi',
+  'clothing', 'jobs', 'tops', 'bottoms', 'legwear', 'swimsuit',
+  'underwear', 'clothingState', 'clothingDamage', 'concealItem', 'bodyCondition',
+  'breastView', 'headwear', 'accessories', 'props',
+  'bodyPose', 'actionPose', 'bodyLean', 'armPose', 'handGesture', 'handPosition',
+  'covering', 'hiding', 'legPose', 'interaction', 'characterPose',
+  'expression', 'expressionPositive', 'expressionNegative', 'expressionShockConfused',
+  'expressionCalmTired', 'eyebrowExpr', 'kaomoji',
+  'mouthState', 'mouthExpr', 'eyeType', 'camera', 'framing', 'compositionLayout',
+  'bgIndoorHome', 'bgIndoorSchool', 'bgIndoorCommercial', 'bgIndoorMisc',
+  'bgWater', 'bgNature', 'bgCity', 'bgArchitecture', 'bgFantasyPlace',
+  'bgSky', 'bgWeatherTime', 'lighting', 'adult', 'custom'
+];
+function categoryRank(group) {
+  const idx = CATEGORY_ORDER.indexOf(group);
+  return idx === -1 ? CATEGORY_ORDER.length : idx;
+}
+
+// デフォルトネガティブは MODEL_PRESETS[modelMode].negative を参照(モデル切替に追従)
+
+let selected = []; // {tag, weight, group}
+
+// --- カテゴリ別カスタムタグ (localStorageに永続化) ---
+const CUSTOM_TAGS_KEY = 'sd_prompt_builder_custom_tags';
+
+function loadCustomTags() {
+  try { return JSON.parse(localStorage.getItem(CUSTOM_TAGS_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function saveCustomTagsToStorage() {
+  localStorage.setItem(CUSTOM_TAGS_KEY, JSON.stringify(customTags));
+}
+let customTags = loadCustomTags(); // { group: [tag, ...] }
+
+// --- タグの簡易説明(日本語)。既存タグの上書きも、新規タグの登録もここに入る ---
+const CUSTOM_DESC_KEY = 'sd_prompt_builder_custom_desc';
+
+function loadCustomDesc() {
+  try { return JSON.parse(localStorage.getItem(CUSTOM_DESC_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function saveCustomDescToStorage() {
+  localStorage.setItem(CUSTOM_DESC_KEY, JSON.stringify(customDesc));
+}
+let customDesc = loadCustomDesc(); // { tag: "説明" }
+
+function getDesc(tag) {
+  return Object.prototype.hasOwnProperty.call(customDesc, tag) ? customDesc[tag] : DESC[tag];
+}
+
+function setDesc(tag, desc) {
+  desc = (desc || '').trim();
+  if (desc) {
+    customDesc[tag] = desc;
+  } else {
+    delete customDesc[tag];
+  }
+  saveCustomDescToStorage();
+  renderAll();
+}
+
+// --- カスタムタグのR18フラグ(追加時に指定、localStorageに永続化) ---
+const CUSTOM_ADULT_KEY = 'sd_prompt_builder_custom_adult';
+let customAdultTags = new Set();
+try { customAdultTags = new Set(JSON.parse(localStorage.getItem(CUSTOM_ADULT_KEY)) || []); } catch (e) {}
+function saveCustomAdultToStorage() {
+  localStorage.setItem(CUSTOM_ADULT_KEY, JSON.stringify([...customAdultTags]));
+}
+// 組み込みのR18タグ + ユーザーがR18指定したカスタムタグ
+function isAdultName(tag) {
+  return ADULT_TAGS.has(tag) || customAdultTags.has(tag);
+}
+
+// --- タグ名の書き換え(組み込みタグのリネーム記録。localStorageに永続化) ---
+// { 元のタグ名: 表示・出力に使うタグ名 }。カスタムタグはcustomTagsを直接書き換えるのでここには入らない
+const TAG_RENAME_KEY = 'sd_prompt_builder_tag_rename';
+let tagRename = {};
+try { tagRename = JSON.parse(localStorage.getItem(TAG_RENAME_KEY)) || {}; } catch (e) {}
+function saveTagRename() {
+  localStorage.setItem(TAG_RENAME_KEY, JSON.stringify(tagRename));
+}
+function applyRename(tag) {
+  return Object.prototype.hasOwnProperty.call(tagRename, tag) ? tagRename[tag] : tag;
+}
+// 表示中のタグ名から、組み込みタグの「元の名前」を逆引きする(未リネームならそのまま)
+function originalTagName(visibleTag) {
+  const hit = Object.keys(tagRename).find(k => tagRename[k] === visibleTag);
+  return hit !== undefined ? hit : visibleTag;
+}
+
+// タグ名と簡易説明をまとめて更新する。組み込みタグ・カスタムタグどちらにも対応
+function updateTag(group, oldTag, newTag, newDesc) {
+  newTag = (newTag || '').trim();
+  if (!newTag) return false;
+  const renamed = newTag !== oldTag;
+  if (renamed && getGroupTags(group).includes(newTag)) {
+    alert(`「${newTag}」はこのカテゴリに既に存在します。`);
+    return false;
+  }
+  if (renamed) {
+    if ((customTags[group] || []).includes(oldTag)) {
+      // カスタムタグ: 配列内の文字列を直接差し替える
+      customTags[group] = customTags[group].map(t => (t === oldTag ? newTag : t));
+      saveCustomTagsToStorage();
+    } else {
+      // 組み込みタグ: 元の名前に対するリネーム記録を残す(リネーム済みなら上書き)
+      const orig = originalTagName(oldTag);
+      if (newTag === orig) delete tagRename[orig];
+      else tagRename[orig] = newTag;
+      saveTagRename();
+    }
+    // 説明・R18フラグ・移動記録・並び順・選択中の項目を新しい名前へ引き継ぐ
+    const carriedDesc = getDesc(oldTag);
+    if (carriedDesc && !newDesc) newDesc = carriedDesc;
+    if (isAdultName(oldTag) && !ADULT_TAGS.has(newTag)) {
+      customAdultTags.add(newTag);
+      customAdultTags.delete(oldTag);
+      saveCustomAdultToStorage();
+    }
+    if (tagPlacement[oldTag]) {
+      tagPlacement[newTag] = tagPlacement[oldTag];
+      delete tagPlacement[oldTag];
+    }
+    Object.keys(tagOrder).forEach(g => {
+      tagOrder[g] = tagOrder[g].map(t => (t === oldTag ? newTag : t));
+    });
+    saveTagLayout();
+    selected.forEach(s => { if (s.tag === oldTag) s.tag = newTag; });
+    if (Object.prototype.hasOwnProperty.call(customDesc, oldTag)) delete customDesc[oldTag];
+  }
+  setDesc(newTag, newDesc); // 内部でsave + renderAllされる
+  return true;
+}
+
+// --- タグのD&D移動・並び替え(localStorageに永続化) ---
+// tagPlacement: 組み込みタグを別カテゴリへ移動した記録 { tag: 移動先group }
+// tagOrder: 並び替えを行ったカテゴリの表示順 { group: [tag, ...] }
+const TAG_PLACEMENT_KEY = 'sd_prompt_builder_tag_placement';
+const TAG_ORDER_KEY = 'sd_prompt_builder_tag_order';
+let tagPlacement = {};
+let tagOrder = {};
+try { tagPlacement = JSON.parse(localStorage.getItem(TAG_PLACEMENT_KEY)) || {}; } catch (e) {}
+try { tagOrder = JSON.parse(localStorage.getItem(TAG_ORDER_KEY)) || {}; } catch (e) {}
+function saveTagLayout() {
+  localStorage.setItem(TAG_PLACEMENT_KEY, JSON.stringify(tagPlacement));
+  localStorage.setItem(TAG_ORDER_KEY, JSON.stringify(tagOrder));
+}
+
+function getGroupTags(group) {
+  // 組み込みタグはリネーム記録を適用してから扱う(以降の処理は全て表示名ベースで一貫させる)
+  let base = (TAGS[group] || []).map(applyRename).concat(customTags[group] || []);
+  // 別カテゴリへ移動済みのタグを除外
+  base = base.filter(t => !(tagPlacement[t] && tagPlacement[t] !== group));
+  // このカテゴリへ移動してきたタグを追加
+  Object.entries(tagPlacement).forEach(([t, g]) => {
+    if (g === group && !base.includes(t)) base.push(t);
+  });
+  // ユーザーの並び順を適用(未知のタグは末尾)
+  const ord = tagOrder[group];
+  if (ord && ord.length) {
+    base.sort((a, b) => {
+      const ai = ord.indexOf(a), bi = ord.indexOf(b);
+      return (ai === -1 ? 9999 : ai) - (bi === -1 ? 9999 : bi);
+    });
+  }
+  return base;
+}
+
+let dragTagInfo = null; // {tag, group}
+
+// beforeTag: この位置(タグの前)に挿入。nullなら末尾へ
+function handleTagDrop(beforeTag, targetGroup) {
+  if (!dragTagInfo) return;
+  const { tag: t, group: src } = dragTagInfo;
+  dragTagInfo = null;
+  if (t === beforeTag && src === targetGroup) return;
+  if (src !== targetGroup) {
+    // カテゴリ移動: まず移動元の並びを確定(tは除外される)
+    tagOrder[src] = getGroupTags(src).filter(x => x !== t);
+    // カスタムタグなら所属先を付け替え、組み込みタグなら移動記録を付ける
+    if ((customTags[src] || []).includes(t)) {
+      customTags[src] = customTags[src].filter(x => x !== t);
+      if (!customTags[targetGroup]) customTags[targetGroup] = [];
+      customTags[targetGroup].push(t);
+      saveCustomTagsToStorage();
+      delete tagPlacement[t];
+    } else {
+      tagPlacement[t] = targetGroup;
+    }
+    // 選択中のタグもカテゴリを付け替える
+    selected.forEach(s => { if (s.tag === t && s.group === src) s.group = targetGroup; });
+  }
+  // 移動先の並びを確定して挿入
+  const list = getGroupTags(targetGroup).filter(x => x !== t);
+  let idx = beforeTag ? list.indexOf(beforeTag) : list.length;
+  if (idx < 0) idx = list.length;
+  list.splice(idx, 0, t);
+  tagOrder[targetGroup] = list;
+  saveTagLayout();
+  renderAll();
+}
+
+// タブをまたぐカテゴリ移動(右クリックメニュー用): 移動先の末尾へ
+function moveTagToGroup(tag, src, dest) {
+  if (src === dest) return;
+  dragTagInfo = { tag, group: src };
+  handleTagDrop(null, dest);
+}
+
+// チップ右クリック → 移動先カテゴリ選択メニュー
+function showTagMenu(x, y, tag, srcGroup) {
+  const menu = document.getElementById('tagMoveMenu');
+  menu.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'tm-head';
+  head.textContent = `「${tag}」を移動`;
+  menu.appendChild(head);
+  const tabIndex = id => TAB_DEFS.findIndex(t => t.id === id);
+  const items = Object.keys(GROUP_LABELS)
+    .filter(g => g !== srcGroup)
+    .map(g => ({ group: g, label: GROUP_LABELS[g], tabId: tabOfGroup(g) }))
+    .sort((a, b) => (tabIndex(a.tabId) - tabIndex(b.tabId)) || (categoryRank(a.group) - categoryRank(b.group)));
+  let lastTab = null;
+  items.forEach(it => {
+    if (it.tabId !== lastTab) {
+      lastTab = it.tabId;
+      const tabDef = TAB_DEFS.find(t => t.id === it.tabId);
+      const th = document.createElement('div');
+      th.className = 'tm-tab';
+      th.textContent = '▸ ' + (tabDef ? tabDef.label : 'その他');
+      menu.appendChild(th);
+    }
+    const row = document.createElement('div');
+    row.className = 'tm-item';
+    row.textContent = it.label;
+    row.onclick = () => { hideTagMenu(); moveTagToGroup(tag, srcGroup, it.group); };
+    menu.appendChild(row);
+  });
+  menu.classList.add('show');
+  // 画面内に収める
+  const mw = menu.offsetWidth, mh = menu.offsetHeight;
+  menu.style.left = Math.min(x, window.innerWidth - mw - 8) + 'px';
+  menu.style.top = Math.min(y, window.innerHeight - mh - 8) + 'px';
+}
+function hideTagMenu() {
+  document.getElementById('tagMoveMenu').classList.remove('show');
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#tagMoveMenu')) hideTagMenu();
+});
+document.addEventListener('scroll', (e) => {
+  // メニュー内部のスクロールでは閉じない(外側の背景スクロール時だけ閉じる)
+  if (e.target instanceof Element && e.target.closest('#tagMoveMenu')) return;
+  hideTagMenu();
+}, true);
+
+function addCustomCategoryTag(group, tag, desc, isR18) {
+  tag = tag.trim();
+  if (!tag) return;
+  const exists = TAGS[group].includes(tag) || (customTags[group] || []).includes(tag);
+  if (!exists) {
+    if (!customTags[group]) customTags[group] = [];
+    customTags[group].push(tag);
+    saveCustomTagsToStorage();
+  }
+  if (desc && desc.trim()) {
+    customDesc[tag] = desc.trim();
+    saveCustomDescToStorage();
+  }
+  if (isR18) {
+    customAdultTags.add(tag);
+    saveCustomAdultToStorage();
+  }
+  if (!selected.some(s => s.tag === tag)) {
+    selected.push({ tag, weight: 1.0, group });
+  }
+  renderAll();
+}
+
+function removeCustomCategoryTag(group, tag) {
+  customTags[group] = (customTags[group] || []).filter(t => t !== tag);
+  saveCustomTagsToStorage();
+  if (customAdultTags.has(tag)) {
+    customAdultTags.delete(tag);
+    saveCustomAdultToStorage();
+  }
+  selected = selected.filter(s => !(s.tag === tag && s.group === group));
+  renderAll();
+}
+
+
+// --- タブ分け(カテゴリのグループ化) ---
+const TAB_KEY = 'sd_prompt_builder_active_tab';
+const TAB_ORDER_KEY = 'sd_prompt_builder_tab_order';
+const TAB_DEFS = [
+  { id: 'basic',  label: '基本',        groups: ['quality', 'rating', 'style', 'styleLora', 'character'] },
+  { id: 'chara',  label: 'キャラクター', groups: ['hairStyle', 'hairColor', 'hairColorTech', 'eyeColor', 'eyeShape', 'skinColor', 'breast', 'bodyType', 'proportion', 'kemonomimi'] },
+  { id: 'outfit', label: '服装',        groups: ['clothing', 'jobs', 'tops', 'bottoms', 'legwear', 'swimsuit', 'underwear', 'clothingState', 'clothingDamage', 'concealItem', 'bodyCondition', 'breastView', 'headwear', 'accessories', 'props'] },
+  { id: 'poses',  label: 'ポーズ',      groups: ['bodyPose', 'actionPose', 'bodyLean', 'armPose', 'handGesture', 'handPosition', 'covering', 'hiding', 'legPose', 'interaction', 'characterPose'] },
+  { id: 'expr',   label: '表情・構図',  groups: ['expression', 'expressionPositive', 'expressionNegative', 'expressionShockConfused', 'expressionCalmTired', 'eyebrowExpr', 'kaomoji', 'mouthState', 'mouthExpr', 'eyeType', 'camera', 'framing', 'compositionLayout'] },
+  { id: 'bg',     label: '背景・光',    groups: ['bgIndoorHome', 'bgIndoorSchool', 'bgIndoorCommercial', 'bgIndoorMisc', 'bgWater', 'bgNature', 'bgCity', 'bgArchitecture', 'bgFantasyPlace', 'bgSky', 'bgWeatherTime', 'lighting'] },
+  { id: 'other',  label: 'その他',      groups: ['adult', 'custom'] }
+];
+// 保存されたタブ順を復元
+try {
+  const savedOrder = JSON.parse(localStorage.getItem(TAB_ORDER_KEY)) || [];
+  if (savedOrder.length) {
+    TAB_DEFS.sort((a, b) => {
+      const ai = savedOrder.indexOf(a.id), bi = savedOrder.indexOf(b.id);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+    });
+  }
+} catch (e) {}
+let activeTab = localStorage.getItem(TAB_KEY) || 'basic';
+if (!TAB_DEFS.some(t => t.id === activeTab)) activeTab = 'basic';
+
+function tabOfGroup(group) {
+  const def = TAB_DEFS.find(t => t.groups.includes(group));
+  if (def) return def.id;
+  // ユーザー追加カテゴリは作成時に選んだタブに従う(未指定の古いデータは「その他」扱い)
+  const cat = customCats.find(c => c.group === group);
+  if (cat && cat.tab && TAB_DEFS.some(t => t.id === cat.tab)) return cat.tab;
+  return 'other';
+}
+
+function applyTabVisibility() {
+  document.querySelectorAll('.left .panel').forEach(panel => {
+    if (panel.dataset.tabUtil) {
+      panel.style.display = (panel.dataset.tabUtil === activeTab) ? '' : 'none';
+      return;
+    }
+    const chips = panel.querySelector('.chips[data-group]');
+    const group = chips ? chips.dataset.group : 'custom';
+    panel.style.display = (tabOfGroup(group) === activeTab) ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('on', b.dataset.tab === activeTab));
+}
+
+let dragTabId = null;
+function rebuildTabBar() {
+  const bar = document.getElementById('tabButtons');
+  bar.innerHTML = '';
+  TAB_DEFS.forEach(def => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn';
+    btn.dataset.tab = def.id;
+    btn.draggable = true;
+    btn.title = 'ドラッグ&ドロップで順番を変更できます';
+    btn.innerHTML = `${def.label}<span class="cnt" data-cnt-for="${def.id}" style="display:none;"></span>`;
+    btn.onclick = () => {
+      activeTab = def.id;
+      localStorage.setItem(TAB_KEY, activeTab);
+      applyTabVisibility();
+    };
+    btn.ondragstart = () => { dragTabId = def.id; };
+    btn.ondragover = (e) => e.preventDefault();
+    btn.ondrop = (e) => {
+      e.preventDefault();
+      if (!dragTabId || dragTabId === def.id) return;
+      const from = TAB_DEFS.findIndex(t => t.id === dragTabId);
+      const to = TAB_DEFS.findIndex(t => t.id === def.id);
+      const [moved] = TAB_DEFS.splice(from, 1);
+      TAB_DEFS.splice(to, 0, moved);
+      localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(TAB_DEFS.map(t => t.id)));
+      dragTabId = null;
+      rebuildTabBar();
+      updateTabBadges();
+    };
+    bar.appendChild(btn);
+  });
+  applyTabVisibility();
+}
+
+function setupTabs() {
+  rebuildTabBar();
+  // 全部たたむ / 全部展開 (表示中のタブのカテゴリのみ対象)
+  document.getElementById('collapseAllBtn').onclick = () => setAllCollapsed(true);
+  document.getElementById('expandAllBtn').onclick = () => setAllCollapsed(false);
+}
+
+function setAllCollapsed(collapsed) {
+  document.querySelectorAll('.left .panel.category').forEach(panel => {
+    if (panel.style.display === 'none') return;
+    const chips = panel.querySelector('.chips[data-group]');
+    if (!chips) return;
+    panel.classList.toggle('collapsed', collapsed);
+    collapsedState[chips.dataset.group] = collapsed;
+  });
+  localStorage.setItem(COLLAPSED_KEY, JSON.stringify(collapsedState));
+}
+
+function updateTabBadges() {
+  TAB_DEFS.forEach(def => {
+    const cnt = selected.filter(s => s.group !== 'negative' && tabOfGroup(s.group) === def.id).length;
+    const el = document.querySelector(`[data-cnt-for="${def.id}"]`);
+    if (!el) return;
+    el.textContent = cnt;
+    el.style.display = cnt > 0 ? '' : 'none';
+  });
+}
+
+// --- カテゴリ折りたたみ + 見出しへの選択中タグ表示 ---
+let GROUP_LABELS = {}; // group -> 日本語カテゴリ名(タグ横断検索の表示用)
+const COLLAPSED_KEY = 'sd_prompt_builder_collapsed';
+let collapsedState = {};
+try { collapsedState = JSON.parse(localStorage.getItem(COLLAPSED_KEY)) || {}; } catch (e) {}
+
+// --- カテゴリ(パネル)自体の並び替え(同じ .left 内でDOM順を入れ替え、永続化) ---
+const CATEGORY_DOM_ORDER_KEY = 'sd_prompt_builder_category_dom_order';
+let dragCategoryGroup = null;
+
+function panelByGroup(group) {
+  const chips = document.querySelector(`.chips[data-group="${group}"]`);
+  return chips ? chips.closest('.panel') : null;
+}
+
+function saveCategoryDomOrder() {
+  const order = [...document.querySelectorAll('.left .panel')]
+    .map(p => {
+      const chips = p.querySelector('.chips[data-group]');
+      return chips ? chips.dataset.group : null;
+    })
+    .filter(Boolean);
+  localStorage.setItem(CATEGORY_DOM_ORDER_KEY, JSON.stringify(order));
+}
+
+function applyCategoryDomOrder() {
+  let order;
+  try { order = JSON.parse(localStorage.getItem(CATEGORY_DOM_ORDER_KEY)) || []; }
+  catch (e) { order = []; }
+  if (!order.length) return;
+  const left = document.querySelector('.left');
+  const panels = [...left.querySelectorAll('.panel')];
+  const byGroup = {};
+  panels.forEach(p => {
+    const chips = p.querySelector('.chips[data-group]');
+    if (chips) byGroup[chips.dataset.group] = p;
+  });
+  // 保存順にあるものを先に並べ、それ以外(新規カテゴリや自由入力欄など)は元の相対順のまま末尾に続ける
+  const remaining = panels.filter(p => {
+    const chips = p.querySelector('.chips[data-group]');
+    return !(chips && order.includes(chips.dataset.group));
+  });
+  order.forEach(g => { if (byGroup[g]) left.appendChild(byGroup[g]); });
+  remaining.forEach(p => left.appendChild(p));
+}
+
+function handleCategoryDrop(targetGroup) {
+  const src = dragCategoryGroup;
+  dragCategoryGroup = null;
+  if (!src || src === targetGroup) return;
+  const srcPanel = panelByGroup(src);
+  const targetPanel = panelByGroup(targetGroup);
+  if (!srcPanel || !targetPanel) return;
+  targetPanel.parentElement.insertBefore(srcPanel, targetPanel);
+  saveCategoryDomOrder();
+}
+
+function attachCollapsible(panel) {
+  const chips = panel.querySelector('.chips[data-group]');
+  const h2 = panel.querySelector('h2');
+  if (!chips || !h2 || panel.classList.contains('category')) return;
+  const group = chips.dataset.group;
+  GROUP_LABELS[group] = h2.textContent.trim(); // 装飾前のカテゴリ名を検索表示用に記録
+  panel.classList.add('category');
+  // カテゴリ自体の並び替え用ドラッグハンドル(タブ内での表示順を変更できる)
+  const grip = document.createElement('span');
+  grip.className = 'grip';
+  grip.textContent = '⠿';
+  grip.title = 'ドラッグでカテゴリの並び順を変更(同じタブ内のカテゴリと入れ替え)';
+  grip.draggable = true;
+  grip.onclick = (e) => e.stopPropagation();
+  grip.ondragstart = (e) => { e.stopPropagation(); dragCategoryGroup = group; };
+  h2.prepend(grip);
+  const arrow = document.createElement('span');
+  arrow.className = 'arrow';
+  arrow.textContent = '▼';
+  grip.after(arrow); // grip の直後・タイトル文字列の直前に挿入
+  const preview = document.createElement('span');
+  preview.className = 'sel-preview';
+  preview.dataset.previewFor = group;
+  h2.appendChild(preview);
+  h2.ondragover = (e) => { if (dragCategoryGroup) e.preventDefault(); };
+  h2.ondragenter = () => { if (dragCategoryGroup && dragCategoryGroup !== group) panel.classList.add('drag-over-cat'); };
+  h2.ondragleave = () => panel.classList.remove('drag-over-cat');
+  h2.ondrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    panel.classList.remove('drag-over-cat');
+    handleCategoryDrop(group);
+  };
+  // カテゴリ単位のリセット(このカテゴリの選択だけ解除)
+  const resetBtn = document.createElement('button');
+  resetBtn.className = 'ghost';
+  resetBtn.textContent = 'リセット';
+  resetBtn.title = 'このカテゴリの選択を全て解除';
+  resetBtn.style.cssText = 'padding:2px 8px; font-size:11px; flex-shrink:0;';
+  resetBtn.onclick = (e) => {
+    e.stopPropagation();
+    selected = selected.filter(s => s.group !== group);
+    renderAll();
+  };
+  h2.appendChild(resetBtn);
+  if (collapsedState[group]) panel.classList.add('collapsed');
+  h2.onclick = () => {
+    panel.classList.toggle('collapsed');
+    collapsedState[group] = panel.classList.contains('collapsed');
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify(collapsedState));
+  };
+}
+
+function setupCollapsibles() {
+  document.querySelectorAll('.left .panel').forEach(attachCollapsible);
+}
+
+function updatePanelPreviews() {
+  document.querySelectorAll('.sel-preview').forEach(span => {
+    const group = span.dataset.previewFor;
+    const labels = selected.filter(s => s.group === group).map(s => {
+      const base = tagWithColor(s);
+      const d = getDesc(s.tag);
+      return d ? `${base}（${d}）` : base;
+    });
+    span.textContent = labels.length ? `✓ ${labels.join(' / ')}` : '';
+    span.title = labels.join(' / ');
+  });
+}
+
+function buildAddRow(group) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.style.marginTop = '8px';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.placeholder = 'タグ (英語)';
+  input.style.flex = '2';
+  const descInput = document.createElement('input');
+  descInput.type = 'text';
+  descInput.placeholder = '簡易説明 (任意)';
+  descInput.style.flex = '1';
+  const btn = document.createElement('button');
+  btn.className = 'ghost';
+  btn.textContent = '+ 追加';
+  const doAdd = () => {
+    addCustomCategoryTag(group, input.value, descInput.value, false);
+    input.value = '';
+    descInput.value = '';
+  };
+  btn.onclick = doAdd;
+  [input, descInput].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') doAdd(); }));
+  row.appendChild(input);
+  row.appendChild(descInput);
+  row.appendChild(btn);
+  return row;
+}
+
+function setupCategoryAddRows() {
+  document.querySelectorAll('.chips[data-group]').forEach(container => {
+    const group = container.dataset.group;
+    if (!TAGS[group]) return;
+    if (container.dataset.noadd) return; // ヘッダーのLoRA表示など追加欄不要の場所
+    container.insertAdjacentElement('afterend', buildAddRow(group));
+  });
+}
+
+// --- ユーザー定義カテゴリ(「その他」タブに追加、R18指定可) ---
+const CUSTOM_CATS_KEY = 'sd_prompt_builder_custom_cats';
+let customCats = [];
+try { customCats = JSON.parse(localStorage.getItem(CUSTOM_CATS_KEY)) || []; } catch (e) {}
+function saveCustomCats() {
+  localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(customCats));
+}
+// カテゴリ単位のR18判定(組み込みのadultカテゴリ or R18指定のカスタムカテゴリ)
+function isAdultGroup(group) {
+  if (group === 'adult') return true;
+  const cat = customCats.find(c => c.group === group);
+  return !!(cat && cat.r18);
+}
+
+function createCustomCatPanel(cat) {
+  TAGS[cat.group] = TAGS[cat.group] || [];
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  const h2 = document.createElement('h2');
+  h2.textContent = (cat.r18 ? '🔞 ' : '') + cat.name;
+  const delBtn = document.createElement('button');
+  delBtn.className = 'ghost';
+  delBtn.textContent = 'カテゴリ削除';
+  delBtn.style.marginLeft = '8px';
+  delBtn.onclick = (e) => {
+    e.stopPropagation();
+    if (!confirm(`カテゴリ「${cat.name}」を削除しますか？(登録タグも消えます)`)) return;
+    customCats = customCats.filter(c => c.group !== cat.group);
+    saveCustomCats();
+    delete TAGS[cat.group];
+    delete customTags[cat.group];
+    saveCustomTagsToStorage();
+    selected = selected.filter(s => s.group !== cat.group);
+    panel.remove();
+    renderAll();
+  };
+  const chips = document.createElement('div');
+  chips.className = 'chips';
+  chips.dataset.group = cat.group;
+  panel.appendChild(h2);
+  panel.appendChild(chips);
+  panel.appendChild(buildAddRow(cat.group));
+  document.getElementById('customCatAnchor').insertAdjacentElement('beforebegin', panel);
+  attachCollapsible(panel); // h2に▼と選択表示が付く
+  h2.appendChild(delBtn);   // 折りたたみ装飾の後に削除ボタンを追加
+}
+
+// タブごとの「カテゴリを追加」パネルを作る(そのタブが表示中の時だけ見える)
+function buildAddCategoryPanel(tabDef) {
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  panel.dataset.tabUtil = tabDef.id;
+
+  const h2 = document.createElement('h2');
+  h2.textContent = `カテゴリを追加 (${tabDef.label})`;
+
+  const note = document.createElement('div');
+  note.className = 'note';
+  note.style.margin = '0 0 8px';
+  note.textContent = 'このタブの中に自分専用のカテゴリを作れます。作ったカテゴリは見出しの「カテゴリ削除」でいつでも消せます。';
+
+  const row = document.createElement('div');
+  row.className = 'row';
+  const nameInput = document.createElement('input');
+  nameInput.type = 'text';
+  nameInput.placeholder = 'カテゴリ名 (例: 自作タグまとめ など)';
+  const addBtn = document.createElement('button');
+  addBtn.className = 'action';
+  addBtn.textContent = '作成';
+  const doAdd = () => {
+    const name = nameInput.value.trim();
+    if (!name) return;
+    if (customCats.some(c => c.name === name)) { alert('同名のカテゴリが既にあります。'); return; }
+    const cat = { group: 'customCat_' + Date.now(), name, r18: false, tab: tabDef.id };
+    customCats.push(cat);
+    saveCustomCats();
+    createCustomCatPanel(cat);
+    nameInput.value = '';
+    applyTabVisibility();
+    renderAll();
+  };
+  addBtn.onclick = doAdd;
+  nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') doAdd(); });
+  row.appendChild(nameInput);
+  row.appendChild(addBtn);
+
+  panel.appendChild(h2);
+  panel.appendChild(note);
+  panel.appendChild(row);
+  return panel;
+}
+
+function setupCustomCats() {
+  customCats.forEach(createCustomCatPanel);
+  const anchor = document.getElementById('addCatAnchor');
+  TAB_DEFS.forEach(def => {
+    anchor.insertAdjacentElement('beforebegin', buildAddCategoryPanel(def));
+  });
+}
+
+function resetToDefaults() {
+  // 絵柄LoRAはモデル選択と同様の「環境設定」として扱い、リセットしても維持する
+  const keepLora = selected.filter(s => s.group === 'styleLora');
+  selected = [
+    ...keepLora,
+    ...currentPreset().quality.map(t => ({ tag: t, weight: 1.0, group: 'quality' })),
+    ...currentPreset().negative.map(t => ({ tag: t, weight: 1.0, group: 'negative' }))
+  ];
+}
+
+function applyModelMode(mode, keepOtherSelections) {
+  modelMode = MODEL_PRESETS[mode] ? mode : 'animagine';
+  localStorage.setItem(MODEL_MODE_KEY, modelMode);
+  // 品質タグの選択肢をモデル推奨のものに差し替え
+  TAGS.quality = currentPreset().quality.slice();
+  // ボタンの見た目とヒント
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === modelMode));
+  document.getElementById('modeNote').textContent = currentPreset().note;
+  if (keepOtherSelections) {
+    // 品質・ネガティブだけ新モデルのデフォルトに置き換え、他の選択は維持
+    selected = selected.filter(s => s.group !== 'quality' && s.group !== 'negative');
+    selected.push(...currentPreset().quality.map(t => ({ tag: t, weight: 1.0, group: 'quality' })));
+    selected.push(...currentPreset().negative.map(t => ({ tag: t, weight: 1.0, group: 'negative' })));
+  } else {
+    resetToDefaults();
+  }
+  renderAll();
+}
+
+function renderChips() {
+  const showAdult = isAdultToggleOn();
+  document.querySelectorAll('.chips').forEach(container => {
+    const group = container.dataset.group;
+    container.innerHTML = "";
+    // カテゴリの余白へのドロップ = 末尾に追加(別カテゴリからの移動先にもなる)
+    container.ondragover = (e) => e.preventDefault();
+    container.ondrop = (e) => { e.preventDefault(); handleTagDrop(null, group); };
+    getGroupTags(group).forEach(tag => {
+      const isAdultTag = isAdultGroup(group) || isAdultName(tag);
+      if (isAdultTag && !showAdult) return; // R18非表示中はスキップ
+      const isCustomTag = (customTags[group] || []).includes(tag);
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (isAdultTag ? ' adult' : '');
+      const desc = getDesc(tag);
+      const label = document.createElement('span');
+      label.textContent = (isAdultTag ? '🔞 ' : '') + (desc ? `${tag}（${desc}）` : tag);
+      chip.appendChild(label);
+      const isOn = selected.some(s => s.tag === tag);
+      const color = isAdultTag ? GROUP_COLORS.adult : (GROUP_COLORS[group] || '#888');
+      if (isOn) {
+        chip.classList.add('on');
+        chip.style.background = `color-mix(in srgb, ${color} 55%, var(--chip))`;
+        chip.style.borderColor = color;
+      } else if (isAdultTag) {
+        chip.style.borderColor = color;
+      }
+      chip.onclick = () => toggleTag(tag, group);
+      // D&D: チップをドラッグして同カテゴリ内の並び替え・別カテゴリへの移動ができる
+      chip.draggable = true;
+      chip.ondragstart = () => { dragTagInfo = { tag, group }; };
+      chip.oncontextmenu = (e) => { e.preventDefault(); showTagMenu(e.clientX, e.clientY, tag, group); };
+      chip.ondragover = (e) => e.preventDefault();
+      chip.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); handleTagDrop(tag, group); };
+      const edit = document.createElement('span');
+      edit.textContent = ' ✎';
+      edit.title = 'タグ名と簡易説明を編集';
+      edit.style.opacity = '0.6';
+      edit.onclick = (e) => {
+        e.stopPropagation();
+        openTagEditDialog(group, tag);
+      };
+      chip.appendChild(edit);
+      if (isCustomTag) {
+        const del = document.createElement('span');
+        del.textContent = ' ×';
+        del.title = 'このカテゴリから削除';
+        del.style.opacity = '0.6';
+        del.onclick = (e) => { e.stopPropagation(); removeCustomCategoryTag(group, tag); };
+        chip.appendChild(del);
+      }
+      container.appendChild(chip);
+    });
+  });
+}
+
+// --- タグ編集ダイアログ(タグ名と簡易説明を同時に編集) ---
+let tagEditTarget = null; // {group, tag}
+
+function openTagEditDialog(group, tag) {
+  tagEditTarget = { group, tag };
+  document.getElementById('tagEditName').value = tag;
+  document.getElementById('tagEditDesc').value = getDesc(tag) || '';
+  document.getElementById('tagEditOverlay').classList.add('on');
+  document.getElementById('tagEditName').focus();
+}
+function closeTagEditDialog() {
+  tagEditTarget = null;
+  document.getElementById('tagEditOverlay').classList.remove('on');
+}
+function commitTagEdit() {
+  if (!tagEditTarget) return;
+  const { group, tag } = tagEditTarget;
+  const name = document.getElementById('tagEditName').value;
+  const desc = document.getElementById('tagEditDesc').value;
+  if (updateTag(group, tag, name, desc)) closeTagEditDialog();
+}
+document.getElementById('tagEditSave').onclick = commitTagEdit;
+document.getElementById('tagEditCancel').onclick = closeTagEditDialog;
+document.getElementById('tagEditOverlay').onclick = (e) => {
+  if (e.target.id === 'tagEditOverlay') closeTagEditDialog(); // 背景クリックで閉じる
+};
+['tagEditName', 'tagEditDesc'].forEach(id => {
+  document.getElementById(id).onkeydown = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commitTagEdit(); }
+    if (e.key === 'Escape') { e.preventDefault(); closeTagEditDialog(); }
+  };
+});
+
+function toggleTag(tag, group) {
+  const idx = selected.findIndex(s => s.tag === tag);
+  if (idx >= 0) {
+    selected.splice(idx, 1);
+  } else {
+    selected.push({ tag, weight: 1.0, group });
+  }
+  renderAll();
+}
+
+// 自由入力タグ。選択するだけでなくカテゴリにも登録して、次回以降チップとして選び直せるようにする
+function addCustomTag(tag, group) {
+  addCustomCategoryTag(group, tag, '', false);
+}
+
+function renderSelected() {
+  const list = document.getElementById('selectedList');
+  list.innerHTML = "";
+  selected.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'selected-item';
+    const isNeg = item.group === 'negative';
+    const isAdultTag = isAdultGroup(item.group) || isAdultName(item.tag);
+    const color = isAdultTag ? GROUP_COLORS.adult : (GROUP_COLORS[item.group] || '#888');
+    row.style.borderLeft = `4px solid ${color}`;
+    row.style.background = `color-mix(in srgb, ${color} 18%, var(--panel))`;
+    const isLora = item.tag.includes('<lora:');
+    if (isLora) ensureLoraWeight(item);
+    const displayTag = isLora
+      ? formatTag(item)
+      : (item.weight !== 1.0 ? `(${tagWithColor(item)}:${item.weight.toFixed(1)})` : tagWithColor(item));
+    row.innerHTML = `
+      <span class="tagname">${isAdultTag ? '🔞 ' : ''}${escapeHtml(displayTag)}${getDesc(item.tag) ? `（${escapeHtml(getDesc(item.tag))}）` : ''}${isNeg ? ' [NEG]' : ''}</span>
+      <button data-act="moveup" title="同カテゴリ内で上へ">↑</button>
+      <button data-act="movedown" title="同カテゴリ内で下へ">↓</button>
+      <button data-act="minus" title="${isLora ? 'LoRA強度 -0.1' : '強度 -0.1'}">−</button>
+      <button data-act="plus" title="${isLora ? 'LoRA強度 +0.1' : '強度 +0.1'}">+</button>
+      <button data-act="reset" title="${isLora ? '元の強度に戻す' : '強度リセット'}">0</button>
+      <button data-act="del">✕</button>
+    `;
+    // 服飾系カテゴリのタグには色指定プルダウンを付ける(例: skirt + 赤 → red skirt)
+    if (COLORABLE_GROUPS.includes(item.group) && !isLora) {
+      const sel = document.createElement('select');
+      GARMENT_COLORS.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.v;
+        opt.textContent = c.label;
+        sel.appendChild(opt);
+      });
+      sel.value = item.color || '';
+      sel.title = '色を指定 (タグの前に色名が付きます)';
+      sel.onchange = () => { item.color = sel.value || undefined; renderAll(); };
+      row.insertBefore(sel, row.querySelector('[data-act=moveup]'));
+    }
+    // LoRAタグには強度プリセットのプルダウンを付ける(絵柄LoRA併用時など、ワンクリックで切り替え)
+    if (isLora) {
+      const sel = document.createElement('select');
+      sel.title = 'LoRA強度をワンクリックで切り替え(例: 単体使用は0.8、絵柄LoRA併用時は0.2〜0.3推奨)';
+      const values = LORA_WEIGHT_PRESETS.includes(item.loraWeight)
+        ? LORA_WEIGHT_PRESETS
+        : [...LORA_WEIGHT_PRESETS, item.loraWeight].sort((a, b) => b - a);
+      values.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v;
+        opt.textContent = v.toFixed(1);
+        sel.appendChild(opt);
+      });
+      sel.value = item.loraWeight;
+      sel.onchange = () => { item.loraWeight = parseFloat(sel.value); renderAll(); };
+      row.insertBefore(sel, row.querySelector('[data-act=moveup]'));
+    }
+    // 並び替えは同カテゴリ内のみ(カテゴリ順の自動整列は維持される)
+    row.querySelector('[data-act=moveup]').onclick = () => {
+      if (i > 0 && selected[i - 1].group === item.group) {
+        [selected[i - 1], selected[i]] = [selected[i], selected[i - 1]];
+        renderAll();
+      }
+    };
+    row.querySelector('[data-act=movedown]').onclick = () => {
+      if (i < selected.length - 1 && selected[i + 1].group === item.group) {
+        [selected[i + 1], selected[i]] = [selected[i], selected[i + 1]];
+        renderAll();
+      }
+    };
+    row.querySelector('[data-act=minus]').onclick = () => {
+      if (isLora) item.loraWeight = Math.max(0, +(item.loraWeight - 0.1).toFixed(1));
+      else item.weight = Math.max(0.1, +(item.weight - 0.1).toFixed(1));
+      renderAll();
+    };
+    row.querySelector('[data-act=plus]').onclick = () => {
+      if (isLora) item.loraWeight = +(item.loraWeight + 0.1).toFixed(1);
+      else item.weight = +(item.weight + 0.1).toFixed(1);
+      renderAll();
+    };
+    row.querySelector('[data-act=reset]').onclick = () => {
+      if (isLora) item.loraWeight = item.loraDefault;
+      else item.weight = 1.0;
+      renderAll();
+    };
+    row.querySelector('[data-act=del]').onclick = () => { selected.splice(i, 1); renderAll(); };
+    // ここ(選択中のタグ一覧)でも右クリックで別カテゴリへ移動できるようにする
+    if (!isNeg && GROUP_LABELS[item.group]) {
+      row.oncontextmenu = (e) => { e.preventDefault(); showTagMenu(e.clientX, e.clientY, item.tag, item.group); };
+      row.title = (row.title ? row.title + ' / ' : '') + '右クリックで別カテゴリへ移動';
+    }
+    list.appendChild(row);
+  });
+}
+
+// --- 衣装の色指定(服飾系カテゴリのタグに色プレフィックスを付ける) ---
+const COLORABLE_GROUPS = [
+  'clothing', 'tops', 'bottoms', 'legwear', 'swimsuit', 'underwear',
+  'headwear', 'accessories', 'kemonomimi'
+];
+const GARMENT_COLORS = [
+  { v: '', label: '色指定なし' },
+  { v: 'white', label: '白' }, { v: 'black', label: '黒' },
+  { v: 'red', label: '赤' }, { v: 'pink', label: 'ピンク' },
+  { v: 'orange', label: 'オレンジ' }, { v: 'yellow', label: '黄' },
+  { v: 'green', label: '緑' }, { v: 'blue', label: '青' },
+  { v: 'aqua', label: '水色' }, { v: 'purple', label: '紫' },
+  { v: 'brown', label: '茶' }, { v: 'beige', label: 'ベージュ' },
+  { v: 'grey', label: '灰' }, { v: 'gold', label: '金' }, { v: 'silver', label: '銀' }
+];
+
+function tagWithColor(item) {
+  return item.color ? `${item.color} ${item.tag}` : item.tag;
+}
+
+// タグ内の <lora:名前:0.8> から初期強度を取り出す
+function extractLoraDefault(tag) {
+  const m = tag.match(/<lora:[^:>]+:([\d.]+)>/);
+  return m ? parseFloat(m[1]) : null;
+}
+
+// 選択中アイテムのLoRA強度(loraWeight)を初回だけタグから読み取って確定させる
+function ensureLoraWeight(item) {
+  if (item.loraWeight == null) {
+    item.loraWeight = extractLoraDefault(item.tag) ?? 0.8;
+    item.loraDefault = item.loraWeight;
+  }
+}
+
+const LORA_WEIGHT_PRESETS = [0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];
+
+function formatTag(item) {
+  // <lora:...> を含むタグは (tag:1.2) 形式で囲むと無効な構文になるため、重みは付けず
+  // タグ内の <lora:名前:0.8> の数値自体をloraWeightの値で書き換えて出力する
+  if (item.tag.includes('<lora:')) {
+    ensureLoraWeight(item);
+    return item.tag.replace(/(<lora:[^:>]+:)([\d.]+)(>)/g, (m, pre, num, post) => `${pre}${item.loraWeight.toFixed(1)}${post}`);
+  }
+  const base = tagWithColor(item);
+  return item.weight !== 1.0 ? `(${base}:${item.weight.toFixed(1)})` : base;
+}
+
+// <lora:...> など「<」「>」を含むタグをHTMLとして誤認させないためのエスケープ
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// --- トークン上限 (CLIP系は75トークンで1チャンク。厳密なBPE計算ではなく概算です) ---
+const TOKEN_LIMIT_KEY = 'sd_prompt_builder_token_limit';
+let tokenLimit = parseInt(localStorage.getItem(TOKEN_LIMIT_KEY), 10) || 75;
+
+function estimateTokens(promptStr) {
+  if (!promptStr) return 0;
+  const cleaned = promptStr.replace(/[():]/g, ' ');
+  return cleaned.split(/[\s,]+/).filter(Boolean).length;
+}
+
+function updateTokenCounter(elId, text) {
+  const el = document.getElementById(elId);
+  const count = estimateTokens(text);
+  const over = count > tokenLimit;
+  el.textContent = `推定トークン数(概算): ${count} / ${tokenLimit}${over ? ' — 上限超過。チャンクが分割されます' : ''}`;
+  el.className = 'token-counter ' + (over ? 'over' : 'ok');
+}
+
+function renderOutputs() {
+  const pos = selected.filter(s => s.group !== 'negative').map(formatTag).join(', ');
+  const negTags = selected.filter(s => s.group === 'negative').map(formatTag);
+  // キャラLoRAの推奨ネガティブを末尾に追記(既に同じタグが入っている場合は重複させない)
+  const charaNeg = charaNegativeTags().filter(t => !negTags.includes(t));
+  const neg = negTags.concat(charaNeg).join(', ');
+  document.getElementById('posOutput').value = pos;
+  document.getElementById('negOutput').value = neg;
+  updateTokenCounter('posTokenCounter', pos);
+  updateTokenCounter('negTokenCounter', neg);
+  // 自動追記された分を注記で明示する
+  const info = document.getElementById('charaNegInfo');
+  if (info) {
+    info.textContent = charaNeg.length
+      ? `キャラLoRA用に自動追記: ${charaNeg.join(', ')}`
+      : '';
+    info.style.display = charaNeg.length ? '' : 'none';
+  }
+}
+
+// 同じタグが二重に入るのを防ぐ最後の砦。
+// プリセット読込・画像からの逆引き・ランダム抽選など複数の経路からpushされるため、
+// 描画前にここで必ず重複を落とす(ポジ側とネガ側は別枠として扱う)
+function dedupeSelected() {
+  const seen = new Set();
+  selected = selected.filter(s => {
+    const key = (s.group === 'negative' ? 'neg:' : 'pos:') + s.tag;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function renderAll() {
+  dedupeSelected();
+  selected.sort((a, b) => categoryRank(a.group) - categoryRank(b.group));
+  renderChips();
+  renderSelected();
+  renderOutputs();
+  updatePanelPreviews();
+  updateTabBadges();
+}
+
+document.getElementById('customAddBtn').onclick = () => {
+  const el = document.getElementById('customFreeText');
+  addCustomTag(el.value, 'custom');
+  el.value = "";
+};
+
+// --- ランダム/リセットの共通ロジック ---
+// キャラ見た目のうちランダムで1つ選ぶグループ(髪色技法・けもみみは過剰になるので除外)
+const CHARA_RANDOM_GROUPS = [
+  'character', 'hairStyle', 'hairColor', 'eyeColor', 'eyeShape',
+  'skinColor', 'breast', 'bodyType'
+];
+// シチュエーション系でランダムに1つ選ぶグループ(服はコスチュームのみで重ね着衝突を回避)
+const SCENE_RANDOM_GROUPS = [
+  'clothing', 'bodyPose', 'actionPose', 'bodyLean', 'armPose', 'handGesture',
+  'handPosition', 'legPose', 'characterPose',
+  'expression', 'mouthState', 'mouthExpr', 'eyeType', 'camera', 'framing'
+];
+// 背景はbgIndoor*/bg*の全カテゴリを1プールにまとめてランダム抽選する(pickRandomBackground参照)
+const BACKGROUND_GROUPS = [
+  'bgIndoorHome', 'bgIndoorSchool', 'bgIndoorCommercial', 'bgIndoorMisc',
+  'bgWater', 'bgNature', 'bgCity', 'bgArchitecture', 'bgFantasyPlace',
+  'bgSky', 'bgWeatherTime'
+];
+
+function pickRandomTag(group) {
+  const showAdult = isAdultToggleOn();
+  const candidates = getGroupTags(group).filter(t => showAdult || !isAdultName(t));
+  if (candidates.length === 0) return null;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+function pickRandomBackground() {
+  const showAdult = isAdultToggleOn();
+  const pool = BACKGROUND_GROUPS.flatMap(g => getGroupTags(g).map(t => ({ tag: t, group: g })))
+    .filter(x => showAdult || !isAdultName(x.tag));
+  if (pool.length === 0) return null;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function keepBasicCharaSet() {
+  return new Set([
+    ...TAB_DEFS.find(t => t.id === 'basic').groups,
+    ...TAB_DEFS.find(t => t.id === 'chara').groups,
+    'negative'
+  ]);
+}
+// シチュ系(服装・ポーズ・背景など)を1つずつ抽選して push する(呼び出し側でrenderAll)
+function fillSceneRandom() {
+  SCENE_RANDOM_GROUPS.forEach(g => {
+    const pick = pickRandomTag(g);
+    if (pick) selected.push({ tag: pick, weight: 1.0, group: g });
+  });
+  const bg = pickRandomBackground();
+  if (bg) selected.push({ tag: bg.tag, weight: 1.0, group: bg.group });
+  if (isAdultToggleOn()) {
+    const pick = pickRandomTag('adult');
+    if (pick) selected.push({ tag: pick, weight: 1.0, group: 'adult' });
+  }
+}
+
+function resetAll() {
+  resetToDefaults(); // 品質・ネガ・LoRAは維持/初期化
+  renderAll();
+}
+function resetScene() {
+  // 基本・キャラ・ネガティブは残し、それ以外(服装・ポーズ・背景など)だけ解除
+  const keep = keepBasicCharaSet();
+  selected = selected.filter(s => keep.has(s.group));
+  renderAll();
+}
+function randomizeAll() {
+  resetToDefaults();
+  const st = pickRandomTag('style');
+  if (st) selected.push({ tag: st, weight: 1.0, group: 'style' });
+  CHARA_RANDOM_GROUPS.forEach(g => {
+    const pick = pickRandomTag(g);
+    if (pick) selected.push({ tag: pick, weight: 1.0, group: g });
+  });
+  fillSceneRandom();
+  renderAll();
+}
+function randomizeScene() {
+  // 基本・キャラは維持したまま、シチュ系だけ抽選し直す
+  const keep = keepBasicCharaSet();
+  selected = selected.filter(s => keep.has(s.group));
+  fillSceneRandom();
+  renderAll();
+}
+
+// 右パネル・上部ツールバー双方のボタンを同じ関数に接続
+function bindAction(id, fn) {
+  const el = document.getElementById(id);
+  if (el) el.onclick = fn;
+}
+bindAction('resetAllTop', resetAll);
+bindAction('resetSceneTop', resetScene);
+bindAction('randomAllTop', randomizeAll);
+bindAction('randomSceneTop', randomizeScene);
+
+const tokenLimitInput = document.getElementById('tokenLimitInput');
+tokenLimitInput.value = tokenLimit;
+tokenLimitInput.addEventListener('input', () => {
+  const val = parseInt(tokenLimitInput.value, 10);
+  if (!val || val < 1) return;
+  tokenLimit = val;
+  localStorage.setItem(TOKEN_LIMIT_KEY, String(tokenLimit));
+  renderOutputs();
+});
+
+function flashCopied(btn) {
+  const orig = btn.textContent;
+  btn.textContent = '✓ コピーしました';
+  setTimeout(() => { btn.textContent = orig; }, 1200);
+}
+
+// --- タグ横断検索 ---
+function renderTagSearch(query) {
+  const box = document.getElementById('tagSearchResults');
+  query = (query || '').trim().toLowerCase();
+  if (!query) { box.classList.remove('show'); box.innerHTML = ''; return; }
+  const showAdult = isAdultToggleOn();
+  const seen = new Set();
+  const results = [];
+  Object.keys(TAGS).forEach(group => {
+    if (group === 'negative') return;
+    getGroupTags(group).forEach(tag => {
+      if (tag.includes('<lora:')) return;
+      const key = group + '|' + tag;
+      if (seen.has(key)) return;
+      const isAd = group === 'adult' || isAdultGroup(group) || isAdultName(tag);
+      if (isAd && !showAdult) return;
+      const desc = getDesc(tag) || '';
+      if (tag.toLowerCase().includes(query) || desc.toLowerCase().includes(query)) {
+        seen.add(key);
+        results.push({ tag, group, desc, isAd });
+      }
+    });
+  });
+  box.innerHTML = '';
+  if (results.length === 0) {
+    box.innerHTML = '<div class="search-empty">該当するタグがありません</div>';
+    box.classList.add('show');
+    return;
+  }
+  results.slice(0, 60).forEach(r => {
+    const on = selected.some(s => s.tag === r.tag && s.group === r.group);
+    const item = document.createElement('div');
+    item.className = 'search-item' + (on ? ' on-tag' : '');
+    const cat = GROUP_LABELS[r.group] || r.group;
+    item.innerHTML = `<span class="si-check">${on ? '✓' : ''}</span>
+      <span>${r.isAd ? '🔞 ' : ''}${escapeHtml(r.tag)}${r.desc ? `（${escapeHtml(r.desc)}）` : ''}</span>
+      <span class="si-cat">${escapeHtml(cat)}</span>`;
+    item.onclick = () => {
+      toggleTag(r.tag, r.group);
+      renderTagSearch(document.getElementById('tagSearch').value); // 選択状態を更新
+    };
+    box.appendChild(item);
+  });
+  box.classList.add('show');
+}
+
+(function setupTagSearch() {
+  const input = document.getElementById('tagSearch');
+  input.addEventListener('input', () => renderTagSearch(input.value));
+  input.addEventListener('focus', () => { if (input.value) renderTagSearch(input.value); });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#tagSearch') && !e.target.closest('#tagSearchResults')) {
+      document.getElementById('tagSearchResults').classList.remove('show');
+    }
+  });
+})();
+
+// --- 設定のバックアップ(エクスポート/インポート) ---
+(function setupBackup() {
+  const PREFIX = 'sd_prompt_builder';
+  document.getElementById('exportBtn').onclick = () => {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PREFIX)) data[k] = localStorage.getItem(k);
+    }
+    const blob = new Blob([JSON.stringify({ _app: 'SDPromptBuilder', _version: 1, data }, null, 2)],
+      { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    a.href = url;
+    a.download = `sd-prompt-builder-backup-${stamp}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const fileInput = document.getElementById('importFile');
+  document.getElementById('importBtn').onclick = () => fileInput.click();
+  fileInput.onchange = () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        const data = parsed && parsed.data ? parsed.data : parsed;
+        if (!data || typeof data !== 'object') throw new Error('形式が不正です');
+        if (!confirm('現在の設定をこのバックアップで上書きします。よろしいですか？')) return;
+        Object.keys(data).forEach(k => {
+          if (k.startsWith(PREFIX)) localStorage.setItem(k, data[k]);
+        });
+        alert('読み込みました。ページを再読み込みします。');
+        location.reload();
+      } catch (err) {
+        alert('読み込みに失敗しました: ' + err.message);
+      } finally {
+        fileInput.value = '';
+      }
+    };
+    reader.readAsText(file);
+  };
+})();
+// 出力欄を直接編集した時も、トークン数カウンターだけは追従させる(タグ選択には反映しない)
+document.getElementById('posOutput').oninput = (e) => updateTokenCounter('posTokenCounter', e.target.value);
+document.getElementById('negOutput').oninput = (e) => updateTokenCounter('negTokenCounter', e.target.value);
+
+document.getElementById('copyPos').onclick = (e) => {
+  navigator.clipboard.writeText(document.getElementById('posOutput').value);
+  flashCopied(e.target);
+};
+document.getElementById('copyNeg').onclick = (e) => {
+  navigator.clipboard.writeText(document.getElementById('negOutput').value);
+  flashCopied(e.target);
+};
+document.getElementById('copyPosTop').onclick = (e) => {
+  navigator.clipboard.writeText(document.getElementById('posOutput').value);
+  flashCopied(e.target);
+};
+document.getElementById('copyNegTop').onclick = (e) => {
+  navigator.clipboard.writeText(document.getElementById('negOutput').value);
+  flashCopied(e.target);
+};
+
+
+// --- 画像からプロンプトを逆引き(PNGに埋め込まれた生成情報を読み取って選択状態に復元) ---
+
+// PNGのtEXt/iTXtチャンクを走査して {キーワード: 文字列} を返す
+function readPngTextChunks(buf) {
+  const dv = new DataView(buf);
+  const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+  for (let i = 0; i < 8; i++) if (dv.getUint8(i) !== sig[i]) throw new Error('PNGファイルではありません');
+  const td = new TextDecoder('utf-8');
+  const out = {};
+  let off = 8;
+  while (off + 8 <= dv.byteLength) {
+    const len = dv.getUint32(off);
+    const type = String.fromCharCode(dv.getUint8(off + 4), dv.getUint8(off + 5), dv.getUint8(off + 6), dv.getUint8(off + 7));
+    const dataStart = off + 8;
+    if (type === 'IEND') break;
+    if ((type === 'tEXt' || type === 'iTXt') && dataStart + len <= dv.byteLength) {
+      const bytes = new Uint8Array(buf, dataStart, len);
+      const nul = bytes.indexOf(0);
+      if (nul > 0) {
+        const key = td.decode(bytes.subarray(0, nul));
+        let valBytes = null;
+        if (type === 'tEXt') {
+          valBytes = bytes.subarray(nul + 1);
+        } else {
+          // iTXt: key \0 圧縮フラグ 圧縮方式 言語タグ \0 翻訳キーワード \0 本文
+          let p = nul + 1;
+          const compressed = bytes[p];
+          p += 2;
+          p = bytes.indexOf(0, p) + 1;
+          p = bytes.indexOf(0, p) + 1;
+          if (!compressed && p > 0) valBytes = bytes.subarray(p);
+        }
+        if (valBytes) out[key] = td.decode(valBytes);
+      }
+    }
+    off = dataStart + len + 4;
+  }
+  return out;
+}
+
+// A1111/Forge形式の parameters 文字列を ポジ / ネガ / 設定行 に分解する
+function parseA1111Parameters(text) {
+  const norm = text.replace(/\r\n/g, '\n');
+  // 設定行は「Steps: 」で始まる最後の行
+  let settings = '';
+  let head = norm;
+  const stepsMatch = /(?:^|\n)(Steps:\s[\s\S]*)$/.exec(norm);
+  if (stepsMatch) {
+    settings = stepsMatch[1].trim();
+    head = norm.slice(0, stepsMatch.index);
+  }
+  let pos = head, neg = '';
+  const negIdx = head.indexOf('Negative prompt:');
+  if (negIdx >= 0) {
+    pos = head.slice(0, negIdx);
+    neg = head.slice(negIdx + 'Negative prompt:'.length);
+  }
+  return { pos: pos.trim(), neg: neg.trim(), settings };
+}
+
+// 照合用の正規化。LoRAの強度差を無視し( <lora:x:0.6> と <lora:x:0.8> を同一視 )、
+// Danbooru表記ゆれ(cat_ears と cat ears)も吸収する
+function normalizeForMatch(s) {
+  return s.trim().toLowerCase()
+    .replace(/(<lora:[^:>]+:)[\d.]+\s*>/g, '$1*>')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+// 記号の違いを完全に無視した照合キー。括弧・ハイフン・アンダースコア・空白などの
+// 表記ゆれを吸収する最終手段用( star (sky) と star_sky を同じ starsky にする )
+function looseKey(s) {
+  return normalizeForMatch(s).replace(/[^a-z0-9]/g, '');
+}
+
+// 「タグ名 → 所属カテゴリ」の索引。リネーム・カスタムタグ・カスタムカテゴリも反映される。
+// exact: 正規化した完全一致用 / loose: 記号を無視した緩い一致用(候補が1つの時だけ採用)
+function buildTagIndex() {
+  const exact = new Map();
+  const looseCount = new Map();
+  const loose = new Map();
+  // customTagsにしか存在しないカテゴリも取りこぼさないよう、両方のキーを集める
+  const groups = new Set(Object.keys(TAGS).concat(Object.keys(customTags)));
+  groups.forEach(g => {
+    if (g === 'negative') return;
+    getGroupTags(g).forEach(t => {
+      const k = normalizeForMatch(t);
+      if (!exact.has(k)) exact.set(k, { group: g, tag: t });
+      const lk = looseKey(t);
+      if (!lk) return;
+      looseCount.set(lk, (looseCount.get(lk) || 0) + 1);
+      if (!loose.has(lk)) loose.set(lk, { group: g, tag: t });
+    });
+  });
+  return {
+    get(tag) {
+      const hit = exact.get(normalizeForMatch(tag));
+      if (hit) return hit;
+      // 完全一致しない場合だけ、候補が一意に決まる時に限って緩い一致を使う
+      const lk = looseKey(tag);
+      if (lk && looseCount.get(lk) === 1) return loose.get(lk);
+      return null;
+    }
+  };
+}
+
+// 先頭の「(」と末尾の「)」が対応していて、文字列全体を包んでいるかを判定する。
+// これを見ずに末尾の「)」を削ると star (sky) や mychar (ver2) のような
+// 括弧を含むタグ名が壊れてしまうため必須
+function outerParenWraps(s) {
+  if (!s.startsWith('(') || !s.endsWith(')')) return false;
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '(') depth++;
+    else if (s[i] === ')') {
+      depth--;
+      if (depth === 0) return i === s.length - 1;
+    }
+  }
+  return false;
+}
+
+// (tag:1.2) 形式の重みを分解する。タグ名自体に括弧を含むケースも壊さない
+function splitWeight(token) {
+  let t = token.trim();
+  // 重み指定つき。タグ側は貪欲マッチにして、末尾の「:数値)」だけを重みとして切り出す
+  const m = /^\((.+):([\d.]+)\)$/.exec(t);
+  if (m && outerParenWraps(t)) return { tag: m[1].trim(), weight: parseFloat(m[2]) };
+  // A1111の強調記法。(tag) は1.1倍で、入れ子の数だけ掛かる
+  let weight = 1.0;
+  while (outerParenWraps(t)) {
+    t = t.slice(1, -1).trim();
+    weight = +(weight * 1.1).toFixed(2);
+  }
+  return { tag: t, weight };
+}
+
+// カンマ区切りのプロンプトを selected の配列に変換する
+// 「mychar, <lora:...>, cat tail」のような複数タグ1チップも、連続トークンとして拾い直す
+function promptToSelected(promptText, forcedGroup) {
+  const idx = buildTagIndex();
+  // 複数タグで構成されるチップ(キャラ・絵柄LoRAなど)を長い順に並べて優先マッチさせる
+  const composites = [];
+  if (!forcedGroup) {
+    new Set(Object.keys(TAGS).concat(Object.keys(customTags))).forEach(g => {
+      if (g === 'negative') return;
+      getGroupTags(g).forEach(t => {
+        if (t.includes(',')) composites.push({ group: g, tag: t, parts: t.split(',').map(normalizeForMatch) });
+      });
+    });
+    composites.sort((a, b) => b.parts.length - a.parts.length);
+  }
+
+  const rawTokens = promptText.split(',').map(s => s.trim()).filter(Boolean);
+  const normTokens = rawTokens.map(normalizeForMatch);
+  const result = [];
+  const unknown = [];
+  let i = 0;
+  while (i < rawTokens.length) {
+    // 1) 複数タグチップとの一致を試す
+    let matched = null;
+    for (const c of composites) {
+      const n = c.parts.length;
+      if (i + n > rawTokens.length) continue;
+      let ok = true;
+      for (let k = 0; k < n; k++) if (normTokens[i + k] !== c.parts[k]) { ok = false; break; }
+      if (ok) { matched = c; break; }
+    }
+    if (matched) {
+      const item = { tag: matched.tag, weight: 1.0, group: matched.group };
+      // 画像側に書かれていたLoRA強度を拾って反映する
+      const loraNum = /<lora:[^:>]+:([\d.]+)\s*>/.exec(rawTokens.slice(i, i + matched.parts.length).join(', '));
+      if (loraNum) { item.loraWeight = parseFloat(loraNum[1]); item.loraDefault = extractLoraDefault(matched.tag) ?? item.loraWeight; }
+      result.push(item);
+      i += matched.parts.length;
+      continue;
+    }
+    // 2) 単独タグとして索引を引く
+    const { tag, weight } = splitWeight(rawTokens[i]);
+    const hit = idx.get(tag);
+    if (forcedGroup) {
+      result.push({ tag, weight, group: forcedGroup });
+    } else if (hit) {
+      result.push({ tag: hit.tag, weight, group: hit.group });
+    } else {
+      // 既存カテゴリに無いタグは失わないように「自由入力」へ
+      result.push({ tag, weight, group: 'custom' });
+      unknown.push(tag);
+    }
+    i++;
+  }
+  return { items: result, unknown };
+}
+
+function applyPngInfo(paramsText) {
+  const { pos, neg, settings } = parseA1111Parameters(paramsText);
+  const posRes = promptToSelected(pos, null);
+  const negRes = promptToSelected(neg, 'negative');
+  selected = posRes.items.concat(negRes.items);
+  // 未知だったタグは「自由入力」カテゴリに登録しておき、次回以降チップから選び直せるようにする
+  if (posRes.unknown.length) {
+    if (!customTags.custom) customTags.custom = [];
+    posRes.unknown.forEach(t => { if (!customTags.custom.includes(t)) customTags.custom.push(t); });
+    saveCustomTagsToStorage();
+  }
+  renderAll();
+
+  const info = document.getElementById('pngInfoResult');
+  const seed = /Seed:\s*(\d+)/.exec(settings);
+  const lines = [];
+  lines.push(`<b>読み込み完了</b> — ポジ ${posRes.items.length}件 / ネガ ${negRes.items.length}件`);
+  if (posRes.unknown.length) {
+    lines.push(`既存カテゴリに無く「自由入力」へ入れたタグ: ${posRes.unknown.map(escapeHtml).join(', ')}`);
+  }
+  if (settings) lines.push(`<span style="color:var(--muted)">${escapeHtml(settings)}</span>`);
+  if (seed) lines.push(`Seedを再利用したい場合はWebUI側に <b>${seed[1]}</b> を入力してください。`);
+  info.innerHTML = lines.join('<br>');
+  info.style.display = '';
+}
+
+function loadPngInfoFile(file) {
+  const info = document.getElementById('pngInfoResult');
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const chunks = readPngTextChunks(reader.result);
+      const params = chunks.parameters || chunks.Parameters || chunks.Comment;
+      if (!params) {
+        info.innerHTML = 'この画像には生成情報が埋め込まれていません(JPG変換後・外部ツールで加工済みなどの可能性があります)。';
+        info.style.display = '';
+        return;
+      }
+      applyPngInfo(params);
+    } catch (e) {
+      info.textContent = `読み込みに失敗しました: ${e.message}`;
+      info.style.display = '';
+    }
+  };
+  reader.onerror = () => {
+    info.textContent = 'ファイルの読み込みに失敗しました。';
+    info.style.display = '';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+document.getElementById('pngPickBtn').onclick = () => document.getElementById('pngInfoFile').click();
+document.getElementById('pngInfoFile').onchange = (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (f) loadPngInfoFile(f);
+  e.target.value = '';
+};
+(() => {
+  const zone = document.getElementById('pngDropZone');
+  zone.ondragover = (e) => { e.preventDefault(); zone.style.borderColor = 'var(--chip-on)'; };
+  zone.ondragleave = () => { zone.style.borderColor = 'var(--border)'; };
+  zone.ondrop = (e) => {
+    e.preventDefault();
+    zone.style.borderColor = 'var(--border)';
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadPngInfoFile(f);
+  };
+})();
+
+// Preset management (localStorage)
+const PRESET_KEY = 'sd_prompt_builder_presets';
+
+function getPresets() {
+  try { return JSON.parse(localStorage.getItem(PRESET_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function savePresets(p) {
+  localStorage.setItem(PRESET_KEY, JSON.stringify(p));
+}
+function renderPresetList() {
+  const container = document.getElementById('presetList');
+  const presets = getPresets();
+  container.innerHTML = "";
+  Object.keys(presets).forEach(name => {
+    const row = document.createElement('div');
+    row.className = 'preset-item';
+    row.innerHTML = `<span class="name">${name}</span>
+      <button class="ghost" data-act="load">読込</button>
+      <button class="ghost" data-act="del">削除</button>`;
+    row.querySelector('[data-act=load]').onclick = () => {
+      selected = JSON.parse(JSON.stringify(presets[name]));
+      renderAll();
+    };
+    row.querySelector('[data-act=del]').onclick = () => {
+      delete presets[name];
+      savePresets(presets);
+      renderPresetList();
+    };
+    container.appendChild(row);
+  });
+}
+document.getElementById('presetSaveBtn').onclick = () => {
+  const nameEl = document.getElementById('presetName');
+  const name = nameEl.value.trim();
+  if (!name) return;
+  const presets = getPresets();
+  presets[name] = selected;
+  savePresets(presets);
+  nameEl.value = "";
+  renderPresetList();
+};
+
+// --- お気に入りキャラ保存(見た目カテゴリのみの部分プリセット) ---
+const CHARA_PRESET_KEY = 'sd_prompt_builder_chara_presets';
+const CHARA_GROUPS = [
+  'character', 'hairStyle', 'hairColor', 'hairColorTech',
+  'eyeColor', 'eyeShape', 'skinColor', 'breast', 'bodyType', 'proportion', 'kemonomimi'
+];
+
+function getCharaPresets() {
+  try { return JSON.parse(localStorage.getItem(CHARA_PRESET_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function saveCharaPresets(p) {
+  localStorage.setItem(CHARA_PRESET_KEY, JSON.stringify(p));
+}
+function renderCharaPresetList() {
+  const container = document.getElementById('charaPresetList');
+  const presets = getCharaPresets();
+  container.innerHTML = "";
+  Object.keys(presets).forEach(name => {
+    const items = presets[name];
+    const summary = items.map(s => s.tag).join(', ');
+    const row = document.createElement('div');
+    row.className = 'preset-item';
+    row.innerHTML = `<span class="name" title="${escapeHtml(summary)}">${escapeHtml(name)}</span>
+      <button class="ghost" data-act="load">読込</button>
+      <button class="ghost" data-act="ow" title="現在のキャラ設定でこのプリセットを上書き">上書き</button>
+      <button class="ghost" data-act="ren" title="プリセット名を変更">改名</button>
+      <button class="ghost" data-act="del">削除</button>`;
+    row.querySelector('[data-act=ren]').onclick = () => {
+      const newName = window.prompt('新しい名前を入力:', name);
+      if (newName === null) return;
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === name) return;
+      if (presets[trimmed]) { alert('同名のプリセットが既にあります。'); return; }
+      presets[trimmed] = presets[name];
+      delete presets[name];
+      saveCharaPresets(presets);
+      renderCharaPresetList();
+    };
+    row.querySelector('[data-act=load]').onclick = () => {
+      // キャラ見た目カテゴリだけ置き換え、服装・ポーズ・背景などは維持
+      selected = selected.filter(s => !CHARA_GROUPS.includes(s.group));
+      selected.push(...JSON.parse(JSON.stringify(items)));
+      renderAll();
+    };
+    row.querySelector('[data-act=ow]').onclick = () => {
+      const current = selected.filter(s => CHARA_GROUPS.includes(s.group));
+      if (current.length === 0) {
+        alert('キャラの見た目カテゴリのタグが選択されていません。');
+        return;
+      }
+      if (!confirm(`「${name}」を現在のキャラ設定で上書きしますか？`)) return;
+      presets[name] = JSON.parse(JSON.stringify(current));
+      saveCharaPresets(presets);
+      renderCharaPresetList();
+    };
+    row.querySelector('[data-act=del]').onclick = () => {
+      delete presets[name];
+      saveCharaPresets(presets);
+      renderCharaPresetList();
+    };
+    container.appendChild(row);
+  });
+}
+document.getElementById('charaPresetSaveBtn').onclick = () => {
+  const nameEl = document.getElementById('charaPresetName');
+  const name = nameEl.value.trim();
+  if (!name) return;
+  const items = selected.filter(s => CHARA_GROUPS.includes(s.group));
+  if (items.length === 0) {
+    alert('キャラの見た目カテゴリ(髪・目・肌・体型など)のタグが選択されていません。');
+    return;
+  }
+  const presets = getCharaPresets();
+  presets[name] = JSON.parse(JSON.stringify(items));
+  saveCharaPresets(presets);
+  nameEl.value = "";
+  renderCharaPresetList();
+};
+
+// モデル切替ボタン
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.onclick = () => {
+    if (btn.dataset.mode === modelMode) return;
+    // 品質・ネガティブは新モデルのデフォルトに置き換え、他の選択(服装・ポーズ等)は維持
+    applyModelMode(btn.dataset.mode, true);
+  };
+});
+
+// init: 保存されたモデルモードを復元し、推奨の品質タグ + ネガティブプリセットを読み込む
+setupCategoryAddRows();
+setupCollapsibles();
+setupCustomCats();
+applyCategoryDomOrder();
+setupTabs();
+applyModelMode(modelMode, false);
+renderPresetList();
+renderCharaPresetList();
+</script>
+</body>
+</html>
