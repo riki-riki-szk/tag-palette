@@ -2887,16 +2887,52 @@ document.getElementById('customAddBtn').onclick = () => {
 };
 
 // --- ランダム/リセットの共通ロジック ---
-// キャラ見た目のうちランダムで1つ選ぶグループ(髪色技法・けもみみは過剰になるので除外)
-const CHARA_RANDOM_GROUPS = [
-  'character', 'hairStyle', 'hairColor', 'eyeColor', 'eyeShape',
-  'skinColor', 'breast', 'bodyType'
+//
+// 抽選は「軸」単位で行う。1つの軸につきタグは最大1つしか選ばれない。
+//   from   : 候補カテゴリ。複数書いた場合は排他扱いで、どれか1カテゴリだけが使われる
+//            (例: 寝る/座る/立つ の bodyPose と 歩く/走る の actionPose は同時に成立しないため)
+//   chance : その軸を採用する確率。全部を毎回埋めると指定過多になるので、
+//            必須級の軸だけ1.0にして、装飾的な軸は低めにしてある
+function pickFromPlan(plan) {
+  plan.forEach(axis => {
+    if (Math.random() >= (axis.chance ?? 1)) return;
+    // 排他カテゴリの中から、実際にタグを持っているものだけを候補にする
+    const usable = axis.from.filter(g => getGroupTags(g).length > 0);
+    if (usable.length === 0) return;
+    const group = usable[Math.floor(Math.random() * usable.length)];
+    const pick = pickRandomTag(group);
+    if (pick) selected.push({ tag: pick, weight: 1.0, group });
+  });
+}
+
+// キャラの見た目(髪色技法・けもみみ・頭身は過剰になるので対象外)
+const CHARA_RANDOM_PLAN = [
+  { from: ['character'], chance: 1 },
+  { from: ['hairStyle'],  chance: 1 },
+  { from: ['hairColor'],  chance: 1 },
+  { from: ['eyeColor'],   chance: 1 },
+  { from: ['breast'],     chance: 0.55 },
+  { from: ['eyeShape'],   chance: 0.35 },
+  { from: ['skinColor'],  chance: 0.35 },
+  { from: ['bodyType'],   chance: 0.35 }
 ];
-// シチュエーション系でランダムに1つ選ぶグループ(服はコスチュームのみで重ね着衝突を回避)
-const SCENE_RANDOM_GROUPS = [
-  'clothing', 'bodyPose', 'actionPose', 'bodyLean', 'armPose', 'handGesture',
-  'handPosition', 'legPose', 'characterPose',
-  'expression', 'mouthState', 'mouthExpr', 'eyeType', 'camera', 'framing'
+
+// シチュエーション(服はコスチュームのみ。重ね着の衝突を避けるため tops/bottoms は対象外)
+const SCENE_RANDOM_PLAN = [
+  { from: ['clothing'],                    chance: 1 },
+  { from: ['bodyPose', 'actionPose'],      chance: 1 },
+  { from: ['expression', 'expressionPositive', 'expressionNegative',
+           'expressionShockConfused', 'expressionCalmTired'], chance: 0.8 },
+  { from: ['framing'],                     chance: 0.75 },
+  { from: ['mouthExpr'],                   chance: 0.65 },
+  { from: ['camera'],                      chance: 0.5 },
+  { from: ['armPose'],                     chance: 0.4 },
+  { from: ['handGesture', 'handPosition'], chance: 0.4 },
+  { from: ['eyeType'],                     chance: 0.4 },
+  { from: ['bodyLean'],                    chance: 0.3 },
+  { from: ['mouthState'],                  chance: 0.25 },
+  { from: ['legPose'],                     chance: 0.2 },
+  { from: ['characterPose'],               chance: 0.08 }
 ];
 // 背景はbgIndoor*/bg*の全カテゴリを1プールにまとめてランダム抽選する(pickRandomBackground参照)
 const BACKGROUND_GROUPS = [
@@ -2907,7 +2943,11 @@ const BACKGROUND_GROUPS = [
 
 function pickRandomTag(group) {
   const showAdult = isAdultToggleOn();
-  const candidates = getGroupTags(group).filter(t => showAdult || !isAdultName(t));
+  const candidates = getGroupTags(group)
+    .filter(t => showAdult || !isAdultName(t))
+    // LoRA付きのチップは抽選対象外。特定キャラを引いてしまうと、
+    // 同時に抽選される髪色や瞳の色と衝突して破綻するため
+    .filter(t => !t.includes('<lora:'));
   if (candidates.length === 0) return null;
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
@@ -2925,15 +2965,12 @@ function keepBasicCharaSet() {
     'negative'
   ]);
 }
-// シチュ系(服装・ポーズ・背景など)を1つずつ抽選して push する(呼び出し側でrenderAll)
+// シチュ系(服装・ポーズ・背景など)を抽選して push する(呼び出し側でrenderAll)
 function fillSceneRandom() {
-  SCENE_RANDOM_GROUPS.forEach(g => {
-    const pick = pickRandomTag(g);
-    if (pick) selected.push({ tag: pick, weight: 1.0, group: g });
-  });
+  pickFromPlan(SCENE_RANDOM_PLAN);
   const bg = pickRandomBackground();
   if (bg) selected.push({ tag: bg.tag, weight: 1.0, group: bg.group });
-  if (isAdultToggleOn()) {
+  if (isAdultToggleOn() && Math.random() < 0.5) {
     const pick = pickRandomTag('adult');
     if (pick) selected.push({ tag: pick, weight: 1.0, group: 'adult' });
   }
@@ -2951,12 +2988,16 @@ function resetScene() {
 }
 function randomizeAll() {
   resetToDefaults();
-  const st = pickRandomTag('style');
-  if (st) selected.push({ tag: st, weight: 1.0, group: 'style' });
-  CHARA_RANDOM_GROUPS.forEach(g => {
-    const pick = pickRandomTag(g);
-    if (pick) selected.push({ tag: pick, weight: 1.0, group: g });
-  });
+  // 画風は品質タグと役割が重なるので毎回は入れない
+  if (Math.random() < 0.4) {
+    const st = pickRandomTag('style');
+    if (st) selected.push({ tag: st, weight: 1.0, group: 'style' });
+  }
+  pickFromPlan(CHARA_RANDOM_PLAN);
+  // 男性を引いた時に胸のサイズ指定が残ると破綻するので取り除く
+  if (selected.some(s => s.group === 'character' && s.tag === '1boy')) {
+    selected = selected.filter(s => s.group !== 'breast');
+  }
   fillSceneRandom();
   renderAll();
 }
