@@ -842,6 +842,9 @@
     <div class="panel" style="border-left: 4px solid #ef4444;">
       <h2>ネガティブプロンプト</h2>
       <div class="chips" data-group="negative" style="margin-bottom:10px;"></div>
+      <div class="row" style="margin:0 0 10px;">
+        <button class="ghost" id="handNegBtn" title="手指の破綻対策タグをまとめて追加/解除します">手指の対策をまとめて追加</button>
+      </div>
       <textarea id="negOutput" rows="4"></textarea>
       <button class="action" id="copyNeg" style="margin-top:8px;">コピー</button>
       <div id="negTokenCounter" class="token-counter"></div>
@@ -1354,13 +1357,21 @@ function currentPreset() { return MODEL_PRESETS[modelMode]; }
 // そのキャラのチップを選ぶと、ネガティブ側へ自動で追記される(手動で消したい場合はネガ欄を直接編集)
 // 髪色や肌色など「学習が弱くて他の色に転びやすい要素」を打ち消す目的。キャラごとに内容が逆になる
 // (例: streaked hair はカナリィでは打ち消したいが、千速では逆に必要なので入れない)
-const CHARA_NEGATIVE = {};
+// 自動ネガティブのルール。
+//   when : ここに挙げたタグが「すべて」選ばれている時だけ発動する。
+//          1つならそのチップ単体の条件、2つ以上なら組み合わせ条件になる。
+//          絵柄LoRAごとに崩れ方が変わるキャラは、組み合わせ側に書く。
+//   add  : ネガティブ側へ追記するタグ
+//   why  : 何を打ち消したいのかのメモ(画面には出ない)
+const AUTO_NEGATIVE_RULES = [];
 
-// 選択中のキャラチップに紐づく推奨ネガティブを重複なしで集める
+// 選択中の組み合わせに合致するルールを集めて、追記するネガティブを返す
 function charaNegativeTags() {
+  const picked = new Set(selected.map(s => s.tag));
   const out = [];
-  selected.forEach(s => {
-    (CHARA_NEGATIVE[s.tag] || []).forEach(t => { if (!out.includes(t)) out.push(t); });
+  AUTO_NEGATIVE_RULES.forEach(rule => {
+    if (!rule.when.every(t => picked.has(t))) return;
+    rule.add.forEach(t => { if (!out.includes(t)) out.push(t); });
   });
   return out;
 }
@@ -3146,6 +3157,25 @@ document.getElementById('copyPos').onclick = (e) => {
   navigator.clipboard.writeText(document.getElementById('posOutput').value);
   flashCopied(e.target);
 };
+// 手指の破綻対策。Illustrious系はネガティブを盛りすぎると眠くなるので、効きの良い少数に絞ってある。
+// ネガティブより Hires.fix / 絵柄LoRAの強度を下げる / ADetailer の方が効果は大きい
+const HAND_NEGATIVE_TAGS = [
+  "bad hands", "extra fingers", "missing fingers", "fused fingers", "mutated hands"
+];
+document.getElementById('handNegBtn').onclick = () => {
+  const on = HAND_NEGATIVE_TAGS.every(t => selected.some(s => s.tag === t && s.group === 'negative'));
+  if (on) {
+    selected = selected.filter(s => !(s.group === 'negative' && HAND_NEGATIVE_TAGS.includes(s.tag)));
+  } else {
+    HAND_NEGATIVE_TAGS.forEach(t => {
+      if (!selected.some(s => s.tag === t && s.group === 'negative')) {
+        selected.push({ tag: t, weight: 1.0, group: 'negative' });
+      }
+    });
+  }
+  renderAll();
+};
+
 document.getElementById('copyNeg').onclick = (e) => {
   navigator.clipboard.writeText(document.getElementById('negOutput').value);
   flashCopied(e.target);
