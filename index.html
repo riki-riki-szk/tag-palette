@@ -405,6 +405,21 @@
     font-size: 12px;
   }
 </style>
+
+<script>
+// ローカルに保存したファイル(file://)では解析を読み込まない。
+// 配布版をオフラインで開いても外部通信が発生しないようにするため。
+if (location.protocol !== 'file:') {
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ dataLayer.push(arguments); };
+  var s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=G-6WRK5VPD4Z';
+  document.head.appendChild(s);
+  gtag('js', new Date());
+  gtag('config', 'G-6WRK5VPD4Z');
+}
+</script>
 </head>
 <body>
 
@@ -3601,10 +3616,16 @@ renderCharaPresetList();
   <nav>
     <a href="https://riki-riki-szk.github.io/" style="color:inherit;">リールのつくるば(TOP)</a>
     ｜
-    <a href="https://riki-riki-szk.github.io/pokemon-type-analyzer/privacy.html" style="color:inherit;">プライバシーポリシー</a>
+    <a href="https://riki-riki-szk.github.io/privacy.html" style="color:inherit;">プライバシーポリシー</a>
+    ｜
+    <a href="index.html" download="TagPalette.html" style="color:inherit;">ローカル版をダウンロード</a>
   </nav>
   <p style="margin:6px 0 0;">
     登録したタグや設定はこの端末のブラウザ内にのみ保存され、外部には送信されません。
+  </p>
+  <p style="margin:6px 0 0;">
+    このツールはHTMLファイル1つで動きます。ダウンロードすればオフラインでも使えます
+    (保存内容はブラウザごとに分かれるため、オンライン版とは共有されません)。
   </p>
 </footer>
 </body>
