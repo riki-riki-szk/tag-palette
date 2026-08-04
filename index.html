@@ -583,7 +583,15 @@ if (location.protocol !== 'file:') {
       <div class="chips" data-group="swimsuit"></div>
     </div>
 
+    <div class="panel">
+      <h2>下着</h2>
+      <div class="chips" data-group="underwear"></div>
+    </div>
 
+    <div class="panel">
+      <h2>服の状態・露出度 (R18)</h2>
+      <div class="chips" data-group="clothingState"></div>
+    </div>
 
     <div class="panel">
       <h2>服の乱れ・ずらし・破損</h2>
@@ -1082,9 +1090,11 @@ const TAGS = {
     "sarong", "rash guard", "leotard"
     ],
   underwear: [
-    ],
+    "underwear", "bra", "panties", "sports bra",
+    "lace bra", "frilled bra", "strapless bra",
+    "striped panties", "polka dot panties", "garter belt" ],
   clothingState: [
-    ],
+    "off shoulder", "bare shoulders" ],
   clothingDamage: [
     "open clothes", "unbuttoned", "unzipped", "zipper pull tab",
     "adjusting clothes", "torn clothes", "torn shirt", "torn pants", "torn dress",
@@ -1136,7 +1146,8 @@ const TAGS = {
     "butterfly sitting", "indian style", "hugging own legs", "seiza",
     "wariza", "yokozuwari", "reclining", "sitting backwards",
     "standing", "legs apart", "standing on one leg", "contrapposto",
-    "all fours", "straddling" ],
+    "all fours", "straddling", "sitting on bed"
+  ],
   actionPose: [
     "walking", "running", "girly running", "jumping", "hopping",
     "stretching", "yoga", "balancing", "bowing", "curtsey", "yawning",
@@ -1215,7 +1226,8 @@ const TAGS = {
   expression: [
     "blush", "serious expression", "surprised", "angry", "crying",
     "tears", "sad", "embarrassed", "nervous", "shy",
-    "expressionless", "sleepy", "blush stickers", "full-face blush", "nose blush", "flustered"
+    "expressionless", "sleepy", "sweat",
+    "blush stickers", "full-face blush", "nose blush", "flustered"
   ],
   expressionPositive: [
     "happy", "excited", "^_^", "^o^", ":D", ";D", "=v=", ">:)",
@@ -1238,7 +1250,8 @@ const TAGS = {
     "++", ";)", "xd", "<|><|>", "o3o", ":3"
   ],
   mouthState: [
-    "open mouth", "closed mouth", "wavy mouth", "diamond mouth", "triangle mouth", "x mouth",
+    "open mouth", "closed mouth", "tongue out",
+    "wavy mouth", "diamond mouth", "triangle mouth", "x mouth",
     "parted lips", "clenched teeth"
   ],
   mouthExpr: [
@@ -1507,7 +1520,8 @@ const DESC = {
   "blush": "頬を赤らめる", "serious expression": "真剣な表情", "surprised": "驚いた表情",
   "angry": "怒った表情", "crying": "泣いている", "tears": "涙", "sad": "悲しい表情",
   "embarrassed": "照れている", "nervous": "緊張している", "shy": "恥ずかしがり",
-  "expressionless": "無表情", "sleepy": "眠そう", "blush stickers": "頬の赤いシール", "full-face blush": "顔全体が赤い",
+  "expressionless": "無表情", "sleepy": "眠そう", "sweat": "汗",
+  "blush stickers": "頬の赤いシール", "full-face blush": "顔全体が赤い",
   "nose blush": "鼻周辺が赤い", "flustered": "動揺している",
   // expressionPositive (喜び・満足・ドヤ顔)
   "happy": "嬉しい", "excited": "興奮した", "^_^": "笑顔(顔文字)", "^o^": "口を開けて喜ぶ(顔文字)",
@@ -1532,7 +1546,8 @@ const DESC = {
   "++": "しいたけ目・キラキラマーク(顔文字)", ";)": "ウインク(顔文字)", "xd": "爆笑(顔文字)",
   "<|><|>": "猫の目(顔文字)", "o3o": "3字型の口(顔文字)", ":3": "猫口(顔文字)",
   // mouthState (口の状態)
-  "open mouth": "口を開ける", "closed mouth": "口を閉じる", "wavy mouth": "波打つ口", "diamond mouth": "ひし形の口", "triangle mouth": "三角形の口",
+  "open mouth": "口を開ける", "closed mouth": "口を閉じる", "tongue out": "舌を出す",
+  "wavy mouth": "波打つ口", "diamond mouth": "ひし形の口", "triangle mouth": "三角形の口",
   "x mouth": "X字の口", "parted lips": "半開きの口", "clenched teeth": "歯を食いしばる",
   // mouthExpr (口の表現)
   "smile": "笑顔", "light smile": "微笑み", "grin": "にやり", "laughing": "笑っている",
@@ -1660,6 +1675,8 @@ const DESC = {
   "sailor bikini": "セーラービキニ", "highleg swimsuit": "ハイレグ水着",
   "sarong": "パレオ", "rash guard": "ラッシュガード", "leotard": "レオタード",
   // underwear 追加分
+  "lace bra": "レースブラ", "frilled bra": "フリルブラ", "strapless bra": "ストラップレスブラ",
+  "striped panties": "縞パン", "polka dot panties": "水玉パンティ", "garter belt": "ガーターベルト",
   // headwear
   "hat": "帽子", "baseball cap": "キャップ", "beret": "ベレー帽", "beanie": "ニット帽",
   "straw hat": "麦わら帽子", "witch hat": "魔女の帽子", "top hat": "シルクハット",
@@ -1705,6 +1722,7 @@ const DESC = {
   "reclining": "もたれてくつろぐ", "sitting backwards": "椅子に逆向きに座る",
   "standing": "立っている", "legs apart": "脚を広げて立つ", "standing on one leg": "片足立ち",
   "contrapposto": "片足重心で立つ", "all fours": "四つん這い", "straddling": "跨がる",
+  "sitting on bed": "ベッドに座る",
   // actionPose (動作)
   "walking": "歩いている", "running": "走っている", "girly running": "女の子走り",
   "jumping": "ジャンプしている", "hopping": "前方へジャンプ", "stretching": "伸びをする",
@@ -1811,6 +1829,10 @@ const DESC = {
   "goosebumps": "鳥肌", "dirty": "汚れている", "dirty face": "顔が汚れている",
   "covered in mud": "泥まみれ", "blood": "血", "bandaid": "絆創膏", "bandages": "包帯",
   // adult
+  "underwear": "下着",
+  "sweat": "汗", "off shoulder": "肩出し", "bare shoulders": "肩が露出",
+  "bra": "ブラジャー", "panties": "パンツ(下着)", "sports bra": "スポーツブラ",
+  "tongue out": "舌を出す",
   // rating
   "general": "全年齢", "sensitive": "やや際どい(水着・下着程度)",
   // negative
