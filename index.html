@@ -945,6 +945,18 @@ if (location.protocol !== 'file:') {
       </div>
     </div>
 
+    <div class="panel">
+      <h2>重複タグの確認</h2>
+      <div class="note" style="margin:0 0 8px;">
+        同じタグが複数のカテゴリに登録されていないか調べます。
+        カテゴリを分けたあとに同名のタグを追加すると、気づかないまま二重になることがあります。
+      </div>
+      <div class="row" style="margin:0;">
+        <button class="ghost" id="dupCheckBtn">重複を確認</button>
+      </div>
+      <div id="dupCheckResult" class="note" style="display:none; margin-top:8px;"></div>
+    </div>
+
   </div>
 </div>
 
@@ -2005,6 +2017,47 @@ function isAdultName(tag) {
   return ADULT_TAGS.has(tag) || customAdultTags.has(tag);
 }
 
+// --- 色プルダウンを個別に付けたタグ(追加時に指定、localStorageに永続化) ---
+// 通常は COLORABLE_GROUPS のカテゴリだけに色指定が付くが、
+// 服飾系以外のカテゴリに入れたタグでも色を指定したい場合があるため、
+// タグ単位でも有効にできるようにしている
+const CUSTOM_COLORABLE_KEY = 'sd_prompt_builder_custom_colorable';
+let customColorableTags = new Set();
+try { customColorableTags = new Set(JSON.parse(localStorage.getItem(CUSTOM_COLORABLE_KEY)) || []); } catch (e) {}
+function saveCustomColorableToStorage() {
+  localStorage.setItem(CUSTOM_COLORABLE_KEY, JSON.stringify([...customColorableTags]));
+}
+// カテゴリが服飾系か、タグ単位で色指定を有効にしてあれば true
+function isColorable(group, tag) {
+  return COLORABLE_GROUPS.includes(group) || customColorableTags.has(tag);
+}
+
+// --- 同じタグが複数のカテゴリに存在していないか調べる ---
+// カテゴリを分割・再編したあとに同名タグを追加すると、気づかないまま二重に登録される。
+// 「消えた」ように見えて実は別カテゴリに移っていた、という取り違えも起きる
+function findDuplicateTags() {
+  const map = new Map(); // tag -> [group, ...]
+  Object.keys(TAGS).forEach(group => {
+    getGroupTags(group).forEach(tag => {
+      if (!map.has(tag)) map.set(tag, []);
+      if (!map.get(tag).includes(group)) map.get(tag).push(group);
+    });
+  });
+  const dup = [];
+  map.forEach((groups, tag) => { if (groups.length > 1) dup.push({ tag, groups }); });
+  return dup.sort((a, b) => a.tag.localeCompare(b.tag));
+}
+// そのタグが既に属しているカテゴリ(追加時の重複警告に使う)
+function groupsHavingTag(tag) {
+  return Object.keys(TAGS).filter(g => getGroupTags(g).includes(tag));
+}
+// カテゴリの表示名。パネルの見出しをそのまま使う(対応表を別に持つと二重管理になるため)
+function categoryLabel(group) {
+  const chips = document.querySelector(`.chips[data-group="${group}"]`);
+  const h = chips && chips.closest('.panel') && chips.closest('.panel').querySelector('h2');
+  return h ? h.textContent.trim() : group;
+}
+
 // --- タグ名の書き換え(組み込みタグのリネーム記録。localStorageに永続化) ---
 // { 元のタグ名: 表示・出力に使うタグ名 }。カスタムタグはcustomTagsを直接書き換えるのでここには入らない
 const TAG_RENAME_KEY = 'sd_prompt_builder_tag_rename';
@@ -2188,10 +2241,19 @@ document.addEventListener('scroll', (e) => {
   hideTagMenu();
 }, true);
 
-function addCustomCategoryTag(group, tag, desc, isR18) {
+function addCustomCategoryTag(group, tag, desc, isR18, isColorableTag) {
   tag = tag.trim();
   if (!tag) return;
   const exists = TAGS[group].includes(tag) || (customTags[group] || []).includes(tag);
+  // 別カテゴリに同じタグが既にある場合は知らせる。
+  // カテゴリを分割した後だと「無くなった」と勘違いして重複登録しやすいため
+  if (!exists) {
+    const others = groupsHavingTag(tag).filter(g => g !== group);
+    if (others.length) {
+      const names = others.map(categoryLabel).join(' / ');
+      if (!confirm(`「${tag}」は既に別のカテゴリにあります。\n\n  ${names}\n\nこのカテゴリにも追加しますか?`)) return;
+    }
+  }
   if (!exists) {
     if (!customTags[group]) customTags[group] = [];
     customTags[group].push(tag);
@@ -2204,6 +2266,10 @@ function addCustomCategoryTag(group, tag, desc, isR18) {
   if (isR18) {
     customAdultTags.add(tag);
     saveCustomAdultToStorage();
+  }
+  if (isColorableTag) {
+    customColorableTags.add(tag);
+    saveCustomColorableToStorage();
   }
   if (!selected.some(s => s.tag === tag)) {
     selected.push({ tag, weight: 1.0, group });
@@ -2472,18 +2538,29 @@ function buildAddRow(group) {
   descInput.type = 'text';
   descInput.placeholder = '簡易説明 (任意)';
   descInput.style.flex = '1';
+  // 服飾系カテゴリは元から色指定が付くので、チェックボックスは出さない
+  const alreadyColorable = COLORABLE_GROUPS.includes(group);
+  const colLabel = document.createElement('label');
+  colLabel.style.cssText = 'display:flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); cursor:pointer; white-space:nowrap;';
+  colLabel.title = 'このタグに色指定プルダウンを付ける(例: 赤 + ribbon → red ribbon)';
+  const colCheck = document.createElement('input');
+  colCheck.type = 'checkbox';
+  colLabel.appendChild(colCheck);
+  colLabel.appendChild(document.createTextNode('色指定'));
   const btn = document.createElement('button');
   btn.className = 'ghost';
   btn.textContent = '+ 追加';
   const doAdd = () => {
-    addCustomCategoryTag(group, input.value, descInput.value, false);
+    addCustomCategoryTag(group, input.value, descInput.value, false, colCheck.checked);
     input.value = '';
     descInput.value = '';
+    colCheck.checked = false;
   };
   btn.onclick = doAdd;
   [input, descInput].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') doAdd(); }));
   row.appendChild(input);
   row.appendChild(descInput);
+  if (!alreadyColorable) row.appendChild(colLabel);
   row.appendChild(btn);
   return row;
 }
@@ -2755,8 +2832,9 @@ function renderSelected() {
       <button data-act="reset" title="${isLora ? '元の強度に戻す' : '強度リセット'}">0</button>
       <button data-act="del">✕</button>
     `;
-    // 服飾系カテゴリのタグには色指定プルダウンを付ける(例: skirt + 赤 → red skirt)
-    if (COLORABLE_GROUPS.includes(item.group) && !isLora) {
+    // 服飾系カテゴリ、または追加時に色指定を有効にしたタグにプルダウンを付ける
+    // (例: panties + 赤 → red panties)
+    if (isColorable(item.group, item.tag) && !isLora) {
       const sel = document.createElement('select');
       GARMENT_COLORS.forEach(c => {
         const opt = document.createElement('option');
@@ -3152,6 +3230,24 @@ function renderTagSearch(query) {
 // --- 設定のバックアップ(エクスポート/インポート) ---
 (function setupBackup() {
   const PREFIX = 'sd_prompt_builder';
+  document.getElementById('dupCheckBtn').onclick = () => {
+    const box = document.getElementById('dupCheckResult');
+    const dup = findDuplicateTags();
+    box.style.display = '';
+    if (dup.length === 0) {
+      box.textContent = '重複しているタグはありません。';
+      return;
+    }
+    const lines = dup.map(d => {
+      const where = d.groups.map(categoryLabel).join(' / ');
+      return `・${d.tag} … ${where}`;
+    });
+    box.textContent = `${dup.length}件の重複が見つかりました。\n\n` + lines.join('\n')
+      + '\n\n※ 意図して複数のカテゴリに置いている場合はそのままで問題ありません。'
+      + '\n不要な方はチップを右クリックして削除できます。';
+    box.style.whiteSpace = 'pre-wrap';
+  };
+
   document.getElementById('exportBtn').onclick = () => {
     const data = {};
     for (let i = 0; i < localStorage.length; i++) {
