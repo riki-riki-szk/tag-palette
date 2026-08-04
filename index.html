@@ -1329,6 +1329,8 @@ const TAGS = {
     "missing fingers", "extra limbs", "worst quality", "low quality",
     "jpeg artifacts", "blurry", "watermark", "signature", "username",
     "text", "error", "cropped", "displeasing",
+    // 学習元の署名・クレジット表記を模倣して隅に文字が出るのを防ぐ
+    "artist name", "logo", "web address", "dated", "artist logo",
     "bad quality", "worst detail", "sketch", "censor",
     // 手足・指の数がブレるのを防ぐ(解剖学系)
     "fused fingers", "too many fingers", "mutated hands",
@@ -1351,7 +1353,8 @@ const MODEL_PRESETS = {
     ],
     negative: [
       "lowres", "worst quality", "low quality", "bad anatomy",
-      "jpeg artifacts", "watermark", "signature", "text", "error"
+      "jpeg artifacts", "watermark", "signature", "text", "error",
+      "artist name", "logo", "web address", "dated"
     ]
   },
   wai: {
@@ -1361,7 +1364,11 @@ const MODEL_PRESETS = {
       "masterpiece", "best quality", "amazing quality"
     ],
     negative: [
-      "bad quality", "worst quality", "worst detail", "sketch", "censor"
+      "bad quality", "worst quality", "worst detail", "sketch", "censor",
+      // 学習元に作者の署名やウォーターマークが入った画像が多いため、
+      // 指定しないと隅に判読不能な文字列が描き込まれることがある。
+      // WAIはネガティブ短めが推奨だが、ここは入れておく価値がある
+      "signature", "watermark", "artist name", "text"
     ]
   }
 };
@@ -1811,6 +1818,8 @@ const DESC = {
   "extra fingers": "指が多い", "missing fingers": "指が足りない", "extra limbs": "手足が多い",
   "worst quality": "最低品質", "low quality": "低品質", "jpeg artifacts": "JPEG特有のノイズ",
   "blurry": "ぼやけている", "watermark": "透かし", "signature": "署名", "username": "ユーザー名の表示",
+  "artist name": "作者名の書き込み", "logo": "ロゴマーク", "web address": "URLの書き込み",
+  "dated": "日付の書き込み", "artist logo": "作者のロゴマーク",
   "text": "文字", "error": "描画エラー", "cropped": "見切れ", "displeasing": "不快な見た目",
   "bad quality": "低品質", "worst detail": "粗いディテール", "sketch": "ラフ画", "censor": "モザイク・検閲",
   // negative (解剖学系)
