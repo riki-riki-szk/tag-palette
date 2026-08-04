@@ -2051,11 +2051,18 @@ function findDuplicateTags() {
 function groupsHavingTag(tag) {
   return Object.keys(TAGS).filter(g => getGroupTags(g).includes(tag));
 }
-// カテゴリの表示名。パネルの見出しをそのまま使う(対応表を別に持つと二重管理になるため)
+// カテゴリの表示名。GROUP_LABELS が正(見出しのDOMには並び替えハンドルや
+// リセットボタンの文字も混ざるため、そこから読んではいけない)
 function categoryLabel(group) {
-  const chips = document.querySelector(`.chips[data-group="${group}"]`);
-  const h = chips && chips.closest('.panel') && chips.closest('.panel').querySelector('h2');
-  return h ? h.textContent.trim() : group;
+  return GROUP_LABELS[group] || group;
+}
+
+// --- カテゴリ名の変更(組み込みカテゴリの見出しを自分好みに書き換える) ---
+const CATEGORY_RENAME_KEY = 'sd_prompt_builder_category_rename';
+let categoryRename = {};
+try { categoryRename = JSON.parse(localStorage.getItem(CATEGORY_RENAME_KEY)) || {}; } catch (e) {}
+function saveCategoryRename() {
+  localStorage.setItem(CATEGORY_RENAME_KEY, JSON.stringify(categoryRename));
 }
 
 // --- タグ名の書き換え(組み込みタグのリネーム記録。localStorageに永続化) ---
@@ -2461,7 +2468,15 @@ function attachCollapsible(panel) {
   const h2 = panel.querySelector('h2');
   if (!chips || !h2 || panel.classList.contains('category')) return;
   const group = chips.dataset.group;
-  GROUP_LABELS[group] = h2.textContent.trim(); // 装飾前のカテゴリ名を検索表示用に記録
+  // この時点ではまだ装飾要素を足していないので、textContent がそのままカテゴリ名。
+  // あとから名前を差し替えられるよう span に包んでおく
+  const original = h2.textContent.trim();
+  const title = document.createElement('span');
+  title.className = 'cat-title';
+  title.textContent = categoryRename[group] || original;
+  h2.textContent = '';
+  h2.appendChild(title);
+  GROUP_LABELS[group] = title.textContent; // 検索結果や選択中一覧の表示に使う
   panel.classList.add('category');
   // カテゴリ自体の並び替え用ドラッグハンドル(タブ内での表示順を変更できる)
   const grip = document.createElement('span');
@@ -2489,6 +2504,27 @@ function attachCollapsible(panel) {
     panel.classList.remove('drag-over-cat');
     handleCategoryDrop(group);
   };
+  // カテゴリ名の変更(組み込みカテゴリでも自分の呼び方に合わせられる)
+  const renameBtn = document.createElement('button');
+  renameBtn.className = 'ghost';
+  renameBtn.textContent = '✎';
+  renameBtn.title = 'カテゴリ名を変更';
+  renameBtn.style.cssText = 'padding:2px 8px; font-size:11px; flex-shrink:0;';
+  renameBtn.onclick = (e) => {
+    e.stopPropagation(); // 見出しクリックの折りたたみを誤爆させない
+    const next = prompt(`カテゴリ名を変更します。\n空にすると元の名前「${original}」に戻ります。`,
+                        GROUP_LABELS[group] || original);
+    if (next === null) return;
+    const v = next.trim();
+    if (!v || v === original) delete categoryRename[group];
+    else categoryRename[group] = v;
+    saveCategoryRename();
+    title.textContent = categoryRename[group] || original;
+    GROUP_LABELS[group] = title.textContent;
+    renderAll();
+  };
+  h2.appendChild(renameBtn);
+
   // カテゴリ単位のリセット(このカテゴリの選択だけ解除)
   const resetBtn = document.createElement('button');
   resetBtn.className = 'ghost';
