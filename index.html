@@ -428,8 +428,7 @@ if (location.protocol !== 'file:') {
   <span class="tb-lbl" style="opacity:.7;">たぐぱれっと</span>
   <span class="note" style="margin:0 0 0 6px; font-size:11px;" title="キャッシュで古い版が読み込まれていないか確認する用">v2026.07.26b 全年齢版</span>
   <span class="tb-lbl">モデル</span>
-  <button class="ghost mode-btn" data-mode="animagine">Animagine XL</button>
-  <button class="ghost mode-btn" data-mode="wai">WAI / Illustrious</button>
+  <select id="modeSelect" title="モデルを切り替えると、品質タグと既定のネガティブが入れ替わります"></select>
   <span class="tb-sep"></span>
   <span class="note" id="modeNote" style="margin:0; flex:1; min-width:0;"></span>
   <button class="action" id="copyPosTop">ポジをコピー</button>
@@ -1389,6 +1388,11 @@ const TAGS = {
     "text", "error", "cropped", "displeasing",
     // 学習元の署名・クレジット表記を模倣して隅に文字が出るのを防ぐ
     "artist name", "logo", "web address", "dated", "artist logo",
+    // モデル固有。Pony は絵柄の系統、NovelAI は既定の除外リストで使う
+    "source_pony", "source_furry", "source_cartoon",
+    "extra digits", "scan", "unfinished",
+    // chromatic aberration は「光・演出」に効果として既にあるため、ここには置かない
+    // (正負どちらのチップも並ぶと紛らわしい。NovelAIの既定ネガには入っている)
     "bad quality", "worst detail", "sketch", "censor",
     // 手足・指の数がブレるのを防ぐ(解剖学系)
     "fused fingers", "too many fingers", "mutated hands",
@@ -1428,9 +1432,35 @@ const MODEL_PRESETS = {
       // WAIはネガティブ短めが推奨だが、ここは入れておく価値がある
       "signature", "watermark", "artist name", "text"
     ]
+  },
+  pony: {
+    label: "Pony Diffusion",
+    note: "score_9〜score_4_up の品質タグ束が前提。source_ で絵柄の系統を寄せる",
+    quality: [
+      "score_9", "score_8_up", "score_7_up", "score_6_up", "score_5_up", "score_4_up",
+      "source_anime"
+    ],
+    negative: [
+      // 寄せたくない絵柄の系統を落とす。ここがPony特有
+      "source_pony", "source_furry", "source_cartoon",
+      "lowres", "worst quality", "low quality", "jpeg artifacts",
+      "signature", "watermark", "artist name", "text"
+    ]
+  },
+  nai: {
+    label: "NovelAI",
+    note: "Danbooruタグがそのまま通る。品質タグは末尾に置くのが基本",
+    quality: [
+      "best quality", "amazing quality", "very aesthetic", "absurdres"
+    ],
+    negative: [
+      "lowres", "worst quality", "bad quality", "jpeg artifacts", "displeasing",
+      "chromatic aberration", "signature", "watermark", "artist name",
+      "username", "text", "error", "extra digits", "scan", "unfinished"
+    ]
   }
 };
-let modelMode = localStorage.getItem(MODEL_MODE_KEY) === 'wai' ? 'wai' : 'animagine';
+let modelMode = MODEL_PRESETS[localStorage.getItem(MODEL_MODE_KEY)] ? localStorage.getItem(MODEL_MODE_KEY) : 'animagine';
 function currentPreset() { return MODEL_PRESETS[modelMode]; }
 
 // --- キャラLoRAごとの推奨ネガティブ ---
@@ -1923,6 +1953,14 @@ const DESC = {
   "blurry": "ぼやけている", "watermark": "透かし", "signature": "署名", "username": "ユーザー名の表示",
   "artist name": "作者名の書き込み", "logo": "ロゴマーク", "web address": "URLの書き込み",
   "dated": "日付の書き込み", "artist logo": "作者のロゴマーク",
+  "source_pony": "ポニー系の絵柄", "source_furry": "ケモノ系の絵柄",
+  "source_cartoon": "海外アニメ調の絵柄", "extra digits": "指や桁が多い",
+  "scan": "紙をスキャンしたような質感", "unfinished": "描きかけ",
+  // Pony Diffusion の品質タグ(score_◯_up は「その評価以上」の意味)
+  "score_9": "最高評価(Pony品質タグ)", "score_8_up": "評価8以上(Pony品質タグ)",
+  "score_7_up": "評価7以上(Pony品質タグ)", "score_6_up": "評価6以上(Pony品質タグ)",
+  "score_5_up": "評価5以上(Pony品質タグ)", "score_4_up": "評価4以上(Pony品質タグ)",
+  "source_anime": "アニメ調の絵柄(Pony系統指定)",
   "text": "文字", "error": "描画エラー", "cropped": "見切れ", "displeasing": "不快な見た目",
   "bad quality": "低品質", "worst detail": "粗いディテール", "sketch": "ラフ画", "censor": "モザイク・検閲",
   // negative (解剖学系)
@@ -2816,8 +2854,9 @@ function applyModelMode(mode, keepOtherSelections) {
   localStorage.setItem(MODEL_MODE_KEY, modelMode);
   // 品質タグの選択肢をモデル推奨のものに差し替え
   TAGS.quality = currentPreset().quality.slice();
-  // ボタンの見た目とヒント
-  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('on', b.dataset.mode === modelMode));
+  // プルダウンの選択状態とヒント
+  const sel = document.getElementById('modeSelect');
+  if (sel) sel.value = modelMode;
   document.getElementById('modeNote').textContent = currentPreset().note;
   if (keepOtherSelections) {
     // 品質・ネガティブだけ新モデルのデフォルトに置き換え、他の選択は維持
@@ -3845,14 +3884,21 @@ document.getElementById('charaPresetSaveBtn').onclick = () => {
   renderCharaPresetList();
 };
 
-// モデル切替ボタン
-document.querySelectorAll('.mode-btn').forEach(btn => {
-  btn.onclick = () => {
-    if (btn.dataset.mode === modelMode) return;
+// モデル切替(選択肢は MODEL_PRESETS から作るので、プリセットを足せば自動で増える)
+(function setupModeSelect() {
+  const sel = document.getElementById('modeSelect');
+  Object.keys(MODEL_PRESETS).forEach(key => {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = MODEL_PRESETS[key].label;
+    sel.appendChild(opt);
+  });
+  sel.value = modelMode;
+  sel.onchange = () => {
     // 品質・ネガティブは新モデルのデフォルトに置き換え、他の選択(服装・ポーズ等)は維持
-    applyModelMode(btn.dataset.mode, true);
+    applyModelMode(sel.value, true);
   };
-});
+})();
 
 // init: 保存されたモデルモードを復元し、推奨の品質タグ + ネガティブプリセットを読み込む
 migrateLegacyGroups(); // 旧カテゴリに残っている追加タグを新カテゴリへ移す
