@@ -569,8 +569,18 @@ if (location.protocol !== 'file:') {
     </div>
 
     <div class="panel">
-      <h2>ボトムス</h2>
-      <div class="chips" data-group="bottoms"></div>
+      <h2>スカート</h2>
+      <div class="chips" data-group="skirt"></div>
+    </div>
+
+    <div class="panel">
+      <h2>ショートパンツ</h2>
+      <div class="chips" data-group="shorts"></div>
+    </div>
+
+    <div class="panel">
+      <h2>ズボン・パンツ</h2>
+      <div class="chips" data-group="pants"></div>
     </div>
 
     <div class="panel">
@@ -1083,11 +1093,34 @@ const TAGS = {
     "jacket", "suit jacket", "vest", "coat", "trench coat",
     "cape", "apron", "corset", "halterneck", "detached sleeves"
   ],
-  bottoms: [
-    "skirt", "pleated skirt", "miniskirt", "long skirt", "pencil skirt",
-    "suspender skirt", "frilled skirt", "denim skirt", "plaid skirt",
-    "shorts", "short shorts", "dolphin shorts", "bike shorts",
-    "pants", "jeans", "torn jeans", "denim shorts", "yoga pants"
+  skirt: [
+    "skirt", "miniskirt", "microskirt", "long skirt", "pleated skirt",
+    "plaid skirt", "pencil skirt", "frilled skirt", "denim skirt",
+    "suspender skirt", "overall skirt", "high-waist skirt", "lowleg skirt",
+    "high-low skirt", "bubble skirt", "cargo skirt", "kilt", "hakama skirt",
+    "overskirt", "petticoat", "tutu", "showgirl skirt", "pelvic curtain"
+  ],
+  shorts: [
+    "shorts", "short shorts", "micro shorts", "denim shorts", "cutoff jeans",
+    "dolphin shorts", "bike shorts", "gym shorts", "pleated shorts",
+    "lowleg shorts", "bloomers", "buruma", "shorts under skirt"
+  ],
+  pants: [
+    "pants", "jeans", "torn jeans", "slacks", "dress pants", "cargo pants",
+    "joggers", "sweatpants", "track pants", "yoga pants",
+    // leggings は「靴・レッグウェア」、torn pants は「服の乱れ・破損」に既にあるため入れない
+    // シルエット
+    "skinny pants", "baggy pants", "loose pants", "flared pants", "bell-bottoms",
+    "capri pants", "harem pants", "parachute pants", "palazzo pants", "puffy pants",
+    "high-waist pants", "lowleg pants", "hakama pants", "chaps",
+    // 素材・柄
+    "leather pants", "latex pants", "corduroy pants", "khaki pants",
+    "camouflage pants", "plaid pants", "pinstripe pants", "vertical-striped pants",
+    "polka dot pants", "argyle pants", "print pants", "two-tone pants",
+    "leopard print pants", "snake print pants", "fur pants", "fur-trimmed pants",
+    // 状態・重ね着
+    "pants rolled up", "pants tucked in", "pants under skirt",
+    "knees cutout pants", "detached pants", "see-through pants"
   ],
   legwear: [
     "socks", "ankle socks", "kneehighs", "thighhighs", "loose socks",
@@ -1666,13 +1699,49 @@ const DESC = {
   "cardigan": "カーディガン", "suit jacket": "スーツジャケット", "vest": "ベスト",
   "trench coat": "トレンチコート", "apron": "エプロン", "corset": "コルセット",
   "halterneck": "ホルターネック", "detached sleeves": "離れ袖",
-  // bottoms
-  "pleated skirt": "プリーツスカート", "miniskirt": "ミニスカート", "long skirt": "ロングスカート",
-  "pencil skirt": "ペンシルスカート", "suspender skirt": "サスペンダースカート",
-  "frilled skirt": "フリルスカート", "denim skirt": "デニムスカート", "plaid skirt": "チェック柄スカート",
-  "short shorts": "ホットパンツ", "dolphin shorts": "ドルフィンパンツ", "bike shorts": "スパッツ",
+  // skirt
+  "skirt": "スカート", "miniskirt": "ミニスカート", "microskirt": "マイクロミニ",
+  "long skirt": "ロングスカート", "pleated skirt": "プリーツスカート",
+  "plaid skirt": "チェック柄スカート", "pencil skirt": "ペンシルスカート",
+  "frilled skirt": "フリルスカート", "denim skirt": "デニムスカート",
+  "suspender skirt": "サスペンダースカート(吊り)", "overall skirt": "サロペットスカート",
+  "high-waist skirt": "ハイウエストスカート", "lowleg skirt": "ローライズスカート",
+  "high-low skirt": "前が短く後ろが長いスカート", "bubble skirt": "バブルスカート(裾がすぼまる)",
+  "cargo skirt": "カーゴスカート", "kilt": "キルト(タータンの巻きスカート)",
+  "hakama skirt": "行灯袴(スカート状の袴)", "overskirt": "オーバースカート(重ね履き)",
+  "petticoat": "ペチコート(下に履いて膨らませる)", "tutu": "チュチュ(バレエ)",
+  "showgirl skirt": "ショーガールの飾りスカート", "pelvic curtain": "前垂れ(腰から下げる布)",
+  // shorts
+  "shorts": "ショートパンツ", "short shorts": "ホットパンツ", "micro shorts": "極端に短いショートパンツ",
+  "denim shorts": "デニムショートパンツ", "cutoff jeans": "裾を切りっぱなしにしたジーンズ",
+  "dolphin shorts": "ドルフィンパンツ(裾に切れ込み)", "bike shorts": "スパッツ",
+  "gym shorts": "体操服のハーフパンツ", "pleated shorts": "プリーツ入りショートパンツ",
+  "lowleg shorts": "ローライズショートパンツ", "bloomers": "ブルマ(提灯型)",
+  "buruma": "ブルマ(体操服)", "shorts under skirt": "スカートの下の見せパン",
+  // pants
   "pants": "長ズボン", "jeans": "ジーンズ", "torn jeans": "ダメージジーンズ",
-  "denim shorts": "デニムショートパンツ", "yoga pants": "ヨガパンツ",
+  "slacks": "スラックス", "dress pants": "ドレスパンツ(フォーマル)", "cargo pants": "カーゴパンツ",
+  "joggers": "ジョガーパンツ(裾がすぼまる)", "sweatpants": "スウェットパンツ",
+  "track pants": "ジャージのズボン", "yoga pants": "ヨガパンツ", "leggings": "レギンス",
+  "skinny pants": "スキニー(細身)", "baggy pants": "バギーパンツ(太め)",
+  "loose pants": "ルーズパンツ", "flared pants": "フレアパンツ(裾が広がる)",
+  "bell-bottoms": "ベルボトム(ラッパズボン)", "capri pants": "カプリパンツ(七分丈)",
+  "harem pants": "ハーレムパンツ(裾がすぼまる緩い形)", "parachute pants": "パラシュートパンツ",
+  "palazzo pants": "パラッツォパンツ(ワイド)", "puffy pants": "膨らんだズボン",
+  "high-waist pants": "ハイウエストパンツ", "lowleg pants": "ローライズパンツ",
+  "hakama pants": "馬乗り袴(ズボン状の袴)", "chaps": "チャップス(脚だけの革当て)",
+  "leather pants": "レザーパンツ", "latex pants": "ラテックスパンツ(光沢)",
+  "corduroy pants": "コーデュロイパンツ", "khaki pants": "カーキ色のパンツ",
+  "camouflage pants": "迷彩柄ズボン", "plaid pants": "チェック柄ズボン",
+  "pinstripe pants": "ピンストライプのズボン", "vertical-striped pants": "縦縞のズボン",
+  "polka dot pants": "水玉模様のズボン", "argyle pants": "アーガイル柄のズボン",
+  "print pants": "プリント柄のズボン", "two-tone pants": "ツートンカラーのズボン",
+  "leopard print pants": "豹柄のズボン", "snake print pants": "蛇柄のズボン",
+  "fur pants": "ファーのズボン", "fur-trimmed pants": "毛皮で縁取られたズボン",
+  "pants rolled up": "裾をまくったズボン", "pants tucked in": "裾を靴に入れたズボン",
+  "pants under skirt": "スカートの下にズボン", "torn pants": "ダメージ加工のズボン",
+  "knees cutout pants": "膝に穴の開いたズボン", "detached pants": "脚だけのズボン(腰と分離)",
+  "see-through pants": "透けたズボン",
   // legwear
   "socks": "靴下", "ankle socks": "アンクルソックス", "kneehighs": "膝までのソックス",
   "loose socks": "ルーズソックス", "frilled legwear": "フリル付きソックス",
@@ -1888,7 +1957,9 @@ const GROUP_COLORS = {
   clothing: "#34d399",
   jobs: "#10b981",
   tops: "#6ee7b7",
-  bottoms: "#84cc16",
+  skirt: "#84cc16",
+  shorts: "#9ccc1f",
+  pants: "#b0d92b",
   legwear: "#a3e635",
   swimsuit: "#38bdf8",
   underwear: "#f9a8d4",
@@ -1945,7 +2016,7 @@ const CATEGORY_ORDER = [
   'quality', 'rating', 'style', 'styleLora', 'character',
   'hairStyle', 'hairColor', 'hairColorTech', 'eyeColor', 'eyeShape',
   'skinColor', 'breast', 'bodyType', 'proportion', 'kemonomimi',
-  'clothing', 'jobs', 'tops', 'bottoms', 'legwear', 'swimsuit',
+  'clothing', 'jobs', 'tops', 'skirt', 'shorts', 'pants', 'legwear', 'swimsuit',
   'underwear', 'clothingState', 'clothingDamage', 'concealItem', 'bodyCondition',
   'breastView', 'headwear', 'accessories', 'props',
   'bodyPose', 'actionPose', 'bodyLean', 'armPose', 'handGesture', 'handPosition',
@@ -2055,6 +2126,26 @@ function groupsHavingTag(tag) {
 // リセットボタンの文字も混ざるため、そこから読んではいけない)
 function categoryLabel(group) {
   return GROUP_LABELS[group] || group;
+}
+
+// --- 旧カテゴリからの移行 ---
+// bottoms を skirt / shorts / pants に分割した際、旧カテゴリに自分で追加した
+// タグが表示されなくなるのを防ぐ(パネルが無いカテゴリは描画されないため)
+function migrateLegacyGroups() {
+  const moved = { bottoms: 'pants' };
+  let changed = false;
+  Object.keys(moved).forEach(from => {
+    const list = customTags[from];
+    if (!list || !list.length) return;
+    const to = moved[from];
+    if (!customTags[to]) customTags[to] = [];
+    list.forEach(tag => { if (!customTags[to].includes(tag)) customTags[to].push(tag); });
+    delete customTags[from];
+    changed = true;
+  });
+  if (changed) saveCustomTagsToStorage();
+  // 選択中の項目も新しいカテゴリ名に付け替える(色分けと並び順のため)
+  selected.forEach(s => { if (moved[s.group]) s.group = moved[s.group]; });
 }
 
 // --- カテゴリ名の変更(組み込みカテゴリの見出しを自分好みに書き換える) ---
@@ -2302,7 +2393,7 @@ const TAB_ORDER_KEY = 'sd_prompt_builder_tab_order';
 const TAB_DEFS = [
   { id: 'basic',  label: '基本',        groups: ['quality', 'rating', 'style', 'styleLora', 'character'] },
   { id: 'chara',  label: 'キャラクター', groups: ['hairStyle', 'hairColor', 'hairColorTech', 'eyeColor', 'eyeShape', 'skinColor', 'breast', 'bodyType', 'proportion', 'kemonomimi'] },
-  { id: 'outfit', label: '服装',        groups: ['clothing', 'jobs', 'tops', 'bottoms', 'legwear', 'swimsuit', 'underwear', 'clothingState', 'clothingDamage', 'concealItem', 'bodyCondition', 'breastView', 'headwear', 'accessories', 'props'] },
+  { id: 'outfit', label: '服装',        groups: ['clothing', 'jobs', 'tops', 'skirt', 'shorts', 'pants', 'legwear', 'swimsuit', 'underwear', 'clothingState', 'clothingDamage', 'concealItem', 'bodyCondition', 'breastView', 'headwear', 'accessories', 'props'] },
   { id: 'poses',  label: 'ポーズ',      groups: ['bodyPose', 'actionPose', 'bodyLean', 'armPose', 'handGesture', 'handPosition', 'covering', 'hiding', 'legPose', 'interaction', 'characterPose'] },
   { id: 'expr',   label: '表情・構図',  groups: ['expression', 'expressionPositive', 'expressionNegative', 'expressionShockConfused', 'expressionCalmTired', 'eyebrowExpr', 'kaomoji', 'mouthState', 'mouthExpr', 'eyeType', 'camera', 'framing', 'compositionLayout'] },
   { id: 'bg',     label: '背景・光',    groups: ['bgIndoorHome', 'bgIndoorSchool', 'bgIndoorCommercial', 'bgIndoorMisc', 'bgWater', 'bgNature', 'bgCity', 'bgArchitecture', 'bgFantasyPlace', 'bgSky', 'bgWeatherTime', 'lighting'] },
@@ -2940,7 +3031,7 @@ function renderSelected() {
 
 // --- 衣装の色指定(服飾系カテゴリのタグに色プレフィックスを付ける) ---
 const COLORABLE_GROUPS = [
-  'clothing', 'tops', 'bottoms', 'legwear', 'swimsuit', 'underwear',
+  'clothing', 'tops', 'skirt', 'shorts', 'pants', 'legwear', 'swimsuit', 'underwear',
   'headwear', 'accessories', 'kemonomimi'
 ];
 const GARMENT_COLORS = [
@@ -3088,7 +3179,7 @@ const CHARA_RANDOM_PLAN = [
   { from: ['bodyType'],   chance: 0.35 }
 ];
 
-// シチュエーション(服はコスチュームのみ。重ね着の衝突を避けるため tops/bottoms は対象外)
+// シチュエーション(服はコスチュームのみ。重ね着の衝突を避けるため tops/ボトムス系は対象外)
 const SCENE_RANDOM_PLAN = [
   { from: ['clothing'],                    chance: 1 },
   { from: ['bodyPose', 'actionPose'],      chance: 1 },
@@ -3764,6 +3855,7 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
 });
 
 // init: 保存されたモデルモードを復元し、推奨の品質タグ + ネガティブプリセットを読み込む
+migrateLegacyGroups(); // 旧カテゴリに残っている追加タグを新カテゴリへ移す
 setupCategoryAddRows();
 setupCollapsibles();
 setupCustomCats();
