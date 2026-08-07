@@ -493,6 +493,11 @@ if (location.protocol !== 'file:') {
     </div>
 
     <div class="panel">
+      <h2>二人の配置・関係</h2>
+      <div class="chips" data-group="duoRelation"></div>
+    </div>
+
+    <div class="panel">
       <h2>髪型</h2>
       <div class="chips" data-group="hairStyle"></div>
     </div>
@@ -1004,6 +1009,18 @@ const TAGS = {
     ],
   character: [
     "1girl", "1boy", "solo", "2girls", "duo"
+    ],
+  // 2人を1枚に描くとき用。領域指定(Forge Couple 等)と組み合わせて使う想定。
+  // 「2人の位置関係」を表すタグを集めてある。
+  // (このフル版には、末尾に自作キャラの領域行テンプレートも入れてある。
+  //  LoRA を含むので全年齢版のビルドでは自動的に取り除かれる)
+  // ※ eye contact は eyeType に、interlocked fingers は handGesture に既にあるので
+  //    ここには入れない(同じタグを2カテゴリに置くと選択状態が同期しない)
+  duoRelation: [
+    "height difference", "size difference", "looking at another",
+    "back-to-back", "cheek-to-cheek", "arm around shoulder", "hug from behind",
+    "headpat", "hand on another's head",
+    "princess carry", "piggyback", "sitting on lap", "holding another's arm"
     ],
   eyeColor: [
     "blue eyes", "red eyes", "green eyes", "black eyes", "brown eyes",
@@ -1519,6 +1536,17 @@ const DESC = {
   // style LoRA
   // character
   "1girl": "女の子1人", "1boy": "男の子1人", "solo": "単独", "2girls": "女の子2人", "duo": "2人組",
+  // duoRelation (二人の配置・関係) — 領域指定(Forge Couple 等)と組み合わせて使う
+  // ★どの行に書くかで結果が変わる。タグ単体で「2人」が要るものは全体行に、
+  //   1人でも成立するものは各キャラの領域行に書く
+  "height difference": "身長差。2人の背丈を描き分けたいときはこれ。体格タグ(tall female等)は1人だけの絵では基準が無く効きにくいので、差はこちらで出す",
+  "size difference": "体格差。身長だけでなく全体の大きさの差",
+  "looking at another": "相手のほうを見る(片方向)。見つめ合わせたいときは eyeType の eye contact も併用",
+  "back-to-back": "背中合わせ", "cheek-to-cheek": "頬を寄せ合う",
+  "arm around shoulder": "肩に腕を回す", "hug from behind": "後ろから抱きしめる",
+  "headpat": "頭をなでる", "hand on another's head": "相手の頭に手を置く",
+  "princess carry": "お姫様抱っこ", "piggyback": "おんぶ", "sitting on lap": "膝の上に座る",
+  "holding another's arm": "相手の腕を掴む/腕を組む",
   // eye color
   "blue eyes": "青い瞳", "red eyes": "赤い瞳", "green eyes": "緑の瞳",
   "black eyes": "黒い瞳", "brown eyes": "茶色の瞳",
@@ -2016,6 +2044,7 @@ const GROUP_COLORS = {
   armPose: "#fdc88a",
   handGesture: "#fed7aa",
   handPosition: "#fbbf24",
+  duoRelation: "#f472b6",
   interaction: "#ea580c",
   characterPose: "#d97706",
   covering: "#c2410c",
@@ -2051,7 +2080,7 @@ const GROUP_COLORS = {
 // 出力順: 画質 → 人物(体型・胸・目・髪) → 表情 → 服装 → 動作 → カメラ/構図 → 背景 → 成人向け → その他
 // 出力順もパネルと同じ「身体の上から」の並びに合わせる
 const CATEGORY_ORDER = [
-  'quality', 'rating', 'style', 'styleLora', 'character',
+  'quality', 'rating', 'style', 'styleLora', 'character', 'duoRelation',
   'hairStyle', 'hairColor', 'hairColorTech', 'eyeColor', 'eyeShape',
   'skinColor', 'breast', 'bodyType', 'proportion', 'kemonomimi',
   'clothing', 'jobs', 'tops', 'skirt', 'shorts', 'pants', 'legwear', 'swimsuit',
@@ -2429,7 +2458,7 @@ function removeCustomCategoryTag(group, tag) {
 const TAB_KEY = 'sd_prompt_builder_active_tab';
 const TAB_ORDER_KEY = 'sd_prompt_builder_tab_order';
 const TAB_DEFS = [
-  { id: 'basic',  label: '基本',        groups: ['quality', 'rating', 'style', 'styleLora', 'character'] },
+  { id: 'basic',  label: '基本',        groups: ['quality', 'rating', 'style', 'styleLora', 'character', 'duoRelation'] },
   { id: 'chara',  label: 'キャラクター', groups: ['hairStyle', 'hairColor', 'hairColorTech', 'eyeColor', 'eyeShape', 'skinColor', 'breast', 'bodyType', 'proportion', 'kemonomimi'] },
   { id: 'outfit', label: '服装',        groups: ['clothing', 'jobs', 'tops', 'skirt', 'shorts', 'pants', 'legwear', 'swimsuit', 'underwear', 'clothingState', 'clothingDamage', 'concealItem', 'bodyCondition', 'breastView', 'headwear', 'accessories', 'props'] },
   { id: 'poses',  label: 'ポーズ',      groups: ['bodyPose', 'actionPose', 'bodyLean', 'armPose', 'handGesture', 'handPosition', 'covering', 'hiding', 'legPose', 'interaction', 'characterPose'] },
@@ -3138,8 +3167,37 @@ function updateTokenCounter(elId, text) {
   el.className = 'token-counter ' + (over ? 'over' : 'ok');
 }
 
+// --- 出力の先頭に固定するタグ ---
+// 通常はクリックした順に並ぶが、ここに挙げたタグだけは必ず先頭へ、この配列の順で回る。
+//
+// 用途は領域指定(Forge Couple 等)の「キャラ行」を組むとき。キャラ行はこう書く:
+//
+//   2girls, <キャラのトリガーとLoRA>, 髪・耳・尻尾, 表情, 衣装
+//   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+//   この部分をチップ1つにまとめてある。先頭に固定しておけば、あとは
+//   表情や衣装を好きな順にクリックするだけでキャラ行が完成する。
+//
+// チップの先頭に 2girls が入っているのは、各領域に「画像全体の人数」を
+// 書くのが領域指定拡張の公式推奨だから(書かないと片方しか描かれない)。
+//
+// 全体行は画質・絵柄LoRA・場所・構図・2girls を選んで別途組む。
+//
+// ★ 参照している定数は LoRA を含むため、全年齢版のビルドでは取り除かれる。
+//    定義が無くても壊れないように typeof で守ること(消えた場合は空配列になり、
+//    並び替えは何もしない = 通常のクリック順になる)。
+const HEAD_ORDER = [
+  typeof SUZUNE_C !== 'undefined' ? SUZUNE_C : null,
+  typeof CHITOSE_C !== 'undefined' ? CHITOSE_C : null,
+].filter(Boolean);
+
+function sortForOutput(list) {
+  const head = HEAD_ORDER.map(t => list.find(s => s.tag === t)).filter(Boolean);
+  const rest = list.filter(s => !HEAD_ORDER.includes(s.tag));
+  return head.concat(rest);
+}
+
 function renderOutputs() {
-  const pos = selected.filter(s => s.group !== 'negative').map(formatTag).join(', ');
+  const pos = sortForOutput(selected.filter(s => s.group !== 'negative')).map(formatTag).join(', ');
   const negTags = selected.filter(s => s.group === 'negative').map(formatTag);
   // キャラLoRAの推奨ネガティブを末尾に追記(既に同じタグが入っている場合は重複させない)
   const charaNeg = charaNegativeTags().filter(t => !negTags.includes(t));
