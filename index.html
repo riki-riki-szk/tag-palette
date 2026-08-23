@@ -426,7 +426,7 @@ if (location.protocol !== 'file:') {
 <div class="topbar">
   <strong class="brand">TagPalette</strong>
   <span class="tb-lbl" style="opacity:.7;">たぐぱれっと</span>
-  <span class="note" style="margin:0 0 0 6px; font-size:11px;" title="キャッシュで古い版が読み込まれていないか確認する用">v2026.07.26b 全年齢版</span>
+  <span class="note" style="margin:0 0 0 6px; font-size:11px;" title="キャッシュで古い版が読み込まれていないか確認する用">v2026.08.23 全年齢版</span>
   <span class="tb-lbl">モデル</span>
   <select id="modeSelect" title="モデルを切り替えると、品質タグと既定のネガティブが入れ替わります"></select>
   <span class="tb-sep"></span>
@@ -1059,7 +1059,7 @@ const TAGS = {
     "eye contact", "looking to the side", "looking up", "looking down",
     "looking away", "sideways glance", "upturned eyes", "staring",
     "cross-eyed", "half-closed eyes", "closed eyes", "wink"
-  ],
+    ],
   eyebrowExpr: [
     "v-shaped eyebrows", "furrowed brow", "cocked eyebrow",
     "raised inner eyebrows", "raised eyebrow", "glaring",
@@ -1141,7 +1141,8 @@ const TAGS = {
     "socks", "ankle socks", "kneehighs", "thighhighs", "loose socks",
     "frilled legwear", "pantyhose", "fishnet thighhighs", "leggings",
     "boots", "thigh boots", "high heel boots", "lace-up boots",
-    "high heels", "loafers", "mary janes", "sneakers", "sandals"
+    "high heels", "loafers", "mary janes", "sneakers", "sandals",
+    "barefoot"
   ],
   swimsuit: [
     "swimsuit", "one-piece swimsuit", "bikini", "school swimsuit",
@@ -1152,20 +1153,24 @@ const TAGS = {
   underwear: [
     "underwear", "bra", "panties", "sports bra",
     "lace bra", "frilled bra", "strapless bra",
-    "striped panties", "polka dot panties", "garter belt" ],
+    "striped panties", "polka dot panties", "garter belt", "lace"
+  ],
   clothingState: [
-    "off shoulder", "bare shoulders" ],
+    "off shoulder", "bare shoulders", "taut clothes", "thin straps", "bare back"
+  ],
   clothingDamage: [
     "open clothes", "unbuttoned", "unzipped", "zipper pull tab",
     "adjusting clothes", "torn clothes", "torn shirt", "torn pants", "torn dress",
     "torn legwear", "torn thighhighs"
-  ],
+    ],
   concealItem: [
-    "wrapped in blanket", "under covers", "towel"
+    "wrapped in blanket", "under covers", "towel",
+    "wrapped in towel"
   ],
   bodyCondition: [
     "wet", "wet hair", "wet skin", "soaking wet", "dripping",
-    "sweaty", "sweatdrop", "steam", "steaming body", "trembling", "goosebumps", "dirty", "dirty face", "covered in mud", "blood", "bandaid", "bandages"
+    "sweaty", "sweatdrop", "steam", "steaming body", "trembling", "goosebumps", "dirty", "dirty face", "covered in mud", "blood", "bandaid", "bandages",
+    "flushed skin", "water drops on skin"
   ],
   headwear: [
     "hat", "baseball cap", "beret", "beanie", "straw hat",
@@ -1193,7 +1198,8 @@ const TAGS = {
     "picture frame", "origami paper", "stuffed toy",
     "magazine", "mug", "blanket", "cushion", "remote control", "key",
     "gift box", "envelope", "receipt", "flashlight",
-    "spray bottle", "potted plant", "yarn ball", "coin purse", "phone"
+    "spray bottle", "potted plant", "yarn ball", "coin purse", "phone",
+    "beach towel", "bench", "vending machine", "bedside lamp", "railing"
   ],
   kemonomimi: [
     "animal ears", "cat ears", "dog ears", "fox ears", "rabbit ears",
@@ -1206,19 +1212,22 @@ const TAGS = {
     "butterfly sitting", "indian style", "hugging own legs", "seiza",
     "wariza", "yokozuwari", "reclining", "sitting backwards",
     "standing", "legs apart", "standing on one leg", "contrapposto",
-    "all fours", "straddling", "sitting on bed"
+    "all fours", "straddling", "sitting on bed",
+    "on bed"
   ],
   actionPose: [
     "walking", "running", "girly running", "jumping", "hopping",
     "stretching", "yoga", "balancing", "bowing", "curtsey", "yawning",
     "spinning", "crouching", "dynamic pose", "action pose",
-    "battle stance", "fighting stance"
+    "battle stance", "fighting stance",
+    "wading", "waiting", "fanning self"
   ],
   bodyLean: [
     "arched back", "bent over", "leaning back", "leaning forward",
     "arm support", "slouching", "superhero landing", "twisted torso",
     "head tilt", "head down", "head back", "looking back",
-    "looking at viewer" ],
+    "looking at viewer", "leaning on wall"
+  ],
   legPose: [
     "crossed ankles", "legs folded", "legs together", "leg up", "legs up",
     "knees to chest", "legs over head", "leg lift", "outstretched leg",
@@ -1232,7 +1241,8 @@ const TAGS = {
     "arms behind back", "outstretched arm", "outstretched arms",
     "spread arms", "reaching", "t-pose", "a-pose", "arms crossed",
     "arm across waist", "flexing", "shrugging", "w arms",
-    "arm on knee", "arms on knees", "x arms"
+    "arm on knee", "arms on knees", "x arms",
+    "arm under breasts"
   ],
   handGesture: [
     "clenched hand", "clenched hands", "raised fist", "curled fingers",
@@ -1264,7 +1274,8 @@ const TAGS = {
     "hand on eyewear", "shading eyes", "stroking own chin",
     "holding own hair", "playing with own hair", "twirling hair",
     "hair flip", "hand in own hair", "hands in hair", "tucking hair",
-    "bunching hair", "head rest", "cheek pinching", "own cheek pinching"
+    "bunching hair", "head rest", "cheek pinching", "own cheek pinching",
+    "holding bag", "holding can", "holding swimsuit"
   ],
   interaction: [
     "holding weapon", "holding sword", "hug", "holding hands"
@@ -1323,7 +1334,8 @@ const TAGS = {
     "pov", "close-up", "dutch angle", "bird's eye view",
     "front view", "side view", "straight-on", "sideways",
     "upside-down", "fisheye", "panorama", "vanishing point",
-    "perspective", "atmospheric perspective"
+    "perspective", "atmospheric perspective",
+    "eye level"
   ],
   framing: [
     "face focus", "portrait", "upper body", "cowboy shot",
@@ -1337,7 +1349,8 @@ const TAGS = {
   ],
   bgIndoorHome: [
     "indoors", "bedroom", "messy room", "living room", "kitchen",
-    "dining room", "bathroom", "shower", "hotel room", "apartment", "onsen"
+    "dining room", "bathroom", "shower", "hotel room", "apartment", "onsen",
+    "bed", "entryway", "genkan", "window"
   ],
   bgIndoorSchool: [
     "classroom", "school hallway", "school", "infirmary", "locker room",
@@ -1354,7 +1367,8 @@ const TAGS = {
   bgWater: [
     "ocean", "beach", "shore", "river", "lake", "pond", "waterfall",
     "stream", "pier", "dock", "lighthouse", "island", "pool", "poolside",
-    "underwater"
+    "underwater",
+    "deserted beach", "sand", "shallow water", "seaside promenade"
   ],
   bgNature: [
     "forest", "bamboo forest", "jungle", "mountain", "hill", "cliff",
@@ -1362,7 +1376,8 @@ const TAGS = {
   ],
   bgCity: [
     "city", "street", "alley", "sidewalk", "road", "town", "rooftop",
-    "cityscape", "train station", "bus stop"
+    "cityscape", "train station", "bus stop",
+    "concrete path", "city lights", "night view"
   ],
   bgArchitecture: [
     "park", "garden", "architecture", "skyscraper", "tower",
@@ -1381,7 +1396,8 @@ const TAGS = {
   bgWeatherTime: [
     "simple background", "white background", "outdoors", "summer festival",
     "fireworks", "cherry blossoms", "autumn leaves", "rain", "snow",
-    "day", "morning", "evening", "night", "cloudy", "full moon"
+    "day", "morning", "evening", "night", "cloudy", "full moon",
+    "summer", "daytime", "early afternoon"
   ],
   lighting: [
     "soft lighting", "cinematic lighting", "backlighting", "rim lighting",
@@ -1391,7 +1407,8 @@ const TAGS = {
     "depth of field", "light particles", "sparkles", "glitter",
     "motion blur", "chromatic aberration", "fog", "smoke",
     "magic circle", "aura", "explosion", "lightning",
-    "falling petals", "falling leaves", "wind"
+    "falling petals", "falling leaves", "wind",
+    "bright sunlight", "golden hour", "dim lighting", "sunlight through curtains", "shade"
   ],
   rating: [
     "general", "sensitive" ],
@@ -1997,7 +2014,19 @@ const DESC = {
   "missing arms": "腕が足りない", "missing legs": "脚が足りない",
   "missing limbs": "手足が足りない", "extra digit": "指(節)が多い",
   "fewer digits": "指(節)が少ない", "long neck": "首が伸びている",
-  "deformed": "変形している", "disfigured": "見た目が崩れている", "mutation": "突然変異的な崩れ"
+  "deformed": "変形している", "disfigured": "見た目が崩れている", "mutation": "突然変異的な崩れ",
+  // CG集第2弾で追加 (2026-08-23)
+  "eye level": "水平アングル(煽り・俯瞰を避ける)", "on bed": "ベッドの上で", "wading": "浅瀬を歩く", "waiting": "待っている",
+  "fanning self": "手であおぐ", "leaning on wall": "壁にもたれる", "arm under breasts": "胸の下で腕を組む",
+  "taut clothes": "服が体に張りつく", "thin straps": "細い肩紐", "bare back": "背中の露出",
+  "wrapped in towel": "タオルを巻いた状態(naked towelより穏当)", "lace": "レース素材", "barefoot": "裸足",
+  "flushed skin": "肌の火照り", "water drops on skin": "肌の水滴", "beach towel": "ビーチタオル", "bedside lamp": "枕元の照明", "railing": "手すり", "holding bag": "バッグを持つ",
+  "holding can": "缶を持つ", "holding swimsuit": "水着を手に持つ", "entryway": "玄関(genkanと同義)",
+  "genkan": "玄関", "deserted beach": "人のいない浜辺", "shallow water": "浅瀬",
+  "seaside promenade": "海沿いの遊歩道", "concrete path": "コンクリートの道", "city lights": "街の灯り",
+  "night view": "夜景", "daytime": "日中", "early afternoon": "昼下がり", "bright sunlight": "強い日差し",
+  "golden hour": "夕方の金色の光", "dim lighting": "薄暗い照明", "sunlight through curtains": "カーテン越しの日差し",
+  "shade": "日陰"
 };
 
 const GROUP_COLORS = {
